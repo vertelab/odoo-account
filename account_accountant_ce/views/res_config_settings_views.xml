@@ -1,44 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!--
-        Rename the settings app from "Invoicing" to "Accounting".
+        Accounting settings for Community.
 
-        TWO attributes, not one — and the difference is the whole point:
+        THREE JOBS, and they are deliberately in one file because they all
+        touch the same view and must be loaded in a known order:
 
-          * `string` is the TRANSLATED label. Odoo stores it per language
-            (jsonb in 18.0) and core's account/sv.po ships
-            msgid "Invoicing" -> "Fakturering". Overriding only `string` is
-            therefore invisible on a Swedish database: the translation wins.
+          1. The settings app reads "Accounting" instead of "Invoicing".
+          2. Enterprise-only settings are hidden, because in CE they are dead
+             ends: their checkbox is `widget="upgrade_boolean"` against a
+             module that does not exist in a CE database, so clicking it only
+             opens an "upgrade to Enterprise" dialog.
+          3. Vertel's own modules are offered in their place, as real
+             `module_*` checkboxes that install on save.
 
-          * `data-string` is the UNTRANSLATED source the settings compiler
-            reads to build the tab list (web/static/src/webclient/
-            settings_form_view/settings_form_compiler.js:68,
-            `el.getAttribute("string")`). NOTE: that line reads `string`,
-            not `data-string` — so `string` feeds the tab label AND is the
-            translation key. `data-string` is what Odoo writes on the DOM
-            node (settings/settings_app.xml, `t-att-data-key`/`string`) and
-            what the term extraction uses as the stable English source.
+        WHY `data-string` AND `string` BOTH:
 
-        Why both: `string="Accounting"` makes the tab read Accounting in
-        English and makes "Accounting" the msgid we translate below;
-        `data-string="Accounting"` keeps the source term stable so the
-        Swedish translation attaches to the same record instead of to
-        core's "Invoicing".
+          `string` is the TRANSLATED label. Odoo stores it per language
+          (jsonb in 18.0) and core's account/sv.po ships
+          msgid "Invoicing" -> "Fakturering". Overriding only `string` is
+          therefore invisible on a Swedish database: the translation wins.
 
-        The Swedish label lives in i18n/sv.po as
-        model_terms:ir.ui.view,arch_db -> msgid "Accounting" ->
-        msgstr "Bokföring". It must be regenerated with the export flag on
-        checkmodule (odoo i18n export); a hand-written entry without the
-        model_terms reference is loaded but never applied to the view.
+          `data-string` is the untranslated source. The settings compiler
+          reads `string` to build the tab list
+          (web/static/src/webclient/settings_form_view/
+          settings_form_compiler.js:68), so `string` feeds the tab label AND
+          is the translation key; `data-string` keeps the English source
+          stable so the Swedish term attaches to this record.
 
-        ⚠ This is an ATTRIBUTE override on a view owned by `account`. Core's
-        account data is re-loaded on every `account` upgrade, and the last
-        writer wins. The migration script
-        migrations/18.0.1.3.2/post-migrate.py re-applies the ROOT MENU name
-        for the same reason; the settings app attribute needs no equivalent
-        because a view is not a data record — but an `account` upgrade that
-        rewrites this view's arch will drop the attribute until this module
-        is upgraded again.
+        The Swedish labels live in i18n/sv.po as
+        model_terms:ir.ui.view,arch_db entries. They must be regenerated with
+        the export flag on checkmodule (odoo i18n export); a hand-written
+        entry without the model_terms reference is loaded but never applied
+        to the view.
+
+        ⚠ These are ATTRIBUTE overrides on a view owned by `account`. Core's
+        data is re-loaded on every `account` upgrade and the last writer
+        wins, so an `account` upgrade can drop them until this module is
+        upgraded again.
     -->
     <record id="res_config_settings_view_form" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.inherit.account.accountant.ce</field>
@@ -53,44 +52,128 @@
     </record>
 
     <!--
-        AI-fakturahantering som valbar inställning.
+        2 + 3: hide the Enterprise dead ends and put our modules in.
 
-        Kärnans "Digitization"-block (account/views/res_config_settings_views.xml:235)
-        är ett Enterprise-lock: kryssrutan där är `module_account_extract` med
-        widget="upgrade_boolean", och modulerna account_extract /
-        account_invoice_extract finns inte i en CE-databas. Blocket är alltså
-        dött i CE — klickar man får man en uppgraderingsdialog.
+        Each xpath below targets a setting by its core id. The ids were read
+        from account/views/res_config_settings_views.xml, not guessed:
 
-        Det här är CE-motsvarigheten: en riktig `module_`-kryssruta som
-        installerar account_invoice_ai när man sparar. Fältet deklareras i
-        models/res_config_settings.py.
+          account_ocr_settings          -> module_account_extract
+          sepa_payments                 -> module_account_iso20022
+          collect_customer_payment      -> module_account_sepa_direct_debit
+          account_batch_payment         -> module_account_batch_payment
+          intrastat_statistics          -> module_account_intrastat
+          update_exchange_rates         -> module_currency_rate_live
 
-        Placeringen är medvetet EFTER kärnans digitization-block, så de två
-        syns bredvid varandra och det framgår att den ena är Enterprise och
-        den andra Vertels CE-väg.
+        All six carry widget="upgrade_boolean" and none of the modules exist
+        in a CE database — see the EE-LOCK survey in the commit message.
 
-        ⚠ Fältet kräver att account_invoice_ai finns i ir_module_module.
-        Kontrollera med SQL före varje nytt fält — se models/res_config_settings.py.
+        `invisible="1"` rather than removing the setting: removing a core
+        setting by id is undone on the next `account` upgrade anyway, and an
+        invisible node keeps the xpath resolvable if core renames a sibling.
     -->
-    <record id="res_config_settings_view_form_ai_invoice" model="ir.ui.view">
-        <field name="name">res.config.settings.view.form.inherit.account.accountant.ce.ai</field>
+    <record id="res_config_settings_view_form_ce" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.account.accountant.ce.blocks</field>
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="account.res_config_settings_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//block[@id='account_digitalization']" position="after">
-                <block title="Digitization (CE)" id="account_digitalization_ce">
-                    <setting id="account_invoice_ai_setting"
-                             string="AI Invoice Processing"
-                             help="Digitize PDF and scanned supplier invoices with AI."
-                             documentation="/applications/finance/accounting/payables/supplier_bills/invoice_digitization.html">
-                        <field name="module_account_invoice_ai"/>
-                        <div id="msg_account_invoice_ai" class="content-group" invisible="not module_account_invoice_ai">
-                            <div class="text-warning mt16 mb4">
-                                Save this page and come back here to set up the feature.
-                            </div>
+
+            <!-- ── Digitalisering ─────────────────────────────────── -->
+            <!--
+                The EE checkbox is hidden and our own is added INSIDE the same
+                block, so the block title must read as ours. Core's title is
+                "Digitization" and is translated by account/sv.po; overriding
+                it here makes the string ours, so it needs its own sv.po entry.
+            -->
+            <xpath expr="//setting[@id='account_ocr_settings']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//block[@id='account_digitalization']" position="attributes">
+                <attribute name="title">Digitization</attribute>
+            </xpath>
+            <xpath expr="//block[@id='account_digitalization']" position="inside">
+                <setting id="account_invoice_ai_setting"
+                         string="AI Invoice Processing"
+                         help="Digitize PDF and scanned supplier invoices with AI."
+                         documentation="/applications/finance/accounting/payables/supplier_bills/invoice_digitization.html">
+                    <field name="module_account_invoice_ai"/>
+                    <div id="msg_account_invoice_ai" class="content-group"
+                         invisible="not module_account_invoice_ai">
+                        <div class="text-warning mt16 mb4">
+                            Save this page and come back here to set up the feature.
                         </div>
-                    </setting>
-                </block>
+                    </div>
+                </setting>
+            </xpath>
+
+            <!-- ── Leverantörsbetalningar ─────────────────────────── -->
+            <xpath expr="//setting[@id='sepa_payments']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='collect_customer_payment']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='account_batch_payment']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//block[@id='print_vendor_checks_setting_container']" position="inside">
+                <setting id="l10n_se_account_payment_order_setting"
+                         string="Swedish Payment Orders"
+                         help="Payment orders for Bankgiro, Plusgiro and SEPA.">
+                    <field name="module_l10n_se_account_payment_order"/>
+                </setting>
+                <setting id="l10n_se_credit_transfer_setting"
+                         string="SEPA Credit Transfer (ISO 20022)"
+                         help="Generate ISO 20022 XML payment files for Swedish domestic credit transfers.">
+                    <field name="module_l10n_se_credit_transfer"/>
+                </setting>
+            </xpath>
+
+            <!-- ── Intrastat ──────────────────────────────────────── -->
+            <xpath expr="//setting[@id='intrastat_statistics']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='intrastat_statistics']" position="after">
+                <setting id="l10n_se_intrastat_product_setting"
+                         string="Swedish Intrastat (SCB)"
+                         help="Intrastat product declaration to SCB as EDAS XML.">
+                    <field name="module_l10n_se_intrastat_product"/>
+                </setting>
+            </xpath>
+
+            <!-- ── Automatiska växelkurser ────────────────────────── -->
+            <xpath expr="//setting[@id='update_exchange_rates']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='update_exchange_rates']" position="after">
+                <setting id="currency_rate_update_setting"
+                         string="Automatic Currency Rates"
+                         help="Update exchange rates automatically from a provider (European Central Bank via OCA currency_rate_update).">
+                    <field name="module_currency_rate_update"/>
+                </setting>
+                <setting id="l10n_se_currency_riksbank_setting"
+                         string="Sveriges Riksbank"
+                         help="Add Sveriges Riksbank as a currency rate provider (daily SEK rates via REST)."
+                         invisible="not module_currency_rate_update">
+                    <field name="module_l10n_se_currency_riksbank"/>
+                </setting>
+            </xpath>
+
+            <!-- ── Verifieringskedja ──────────────────────────────── -->
+            <!--
+                Core's help text says only "Activate Audit Trail" and the
+                warning is terse. The consequences are not obvious and they
+                interact with period closing, so both are spelled out here.
+                The field itself is core's; only the help is replaced.
+            -->
+            <xpath expr="//block[@name='audit_trail_setting_container']/setting" position="attributes">
+                <attribute name="help">Locks posted journal entries so they cannot be changed or deleted. Every entry gets a hash that chains it to the previous one, which makes tampering detectable.
+
+What it means in practice:
+- A posted entry can no longer be edited, cancelled or reset to draft. Corrections are made with a reversing entry.
+- The lock is per journal and applies from the moment it is enabled.
+- It cannot be turned off again once there are journal items.
+
+Period closing: when a period is closed with hash-locking enabled (see the Fiscal Year settings), every posted entry in that period is hash-locked at once. That is what makes a closed period final. Closing without hash-locking only blocks new entries in the period; it does not make the existing ones inalterable.</attribute>
             </xpath>
         </field>
     </record>

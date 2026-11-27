@@ -6,10 +6,10 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20260701\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 14:49+0000\n"
-"PO-Revision-Date: 2026-11-27 14:49+0000\n"
-"Last-Translator: Vertel Sverige AB\n"
-"Language-Team: Swedish\n"
+"POT-Creation-Date: 2026-11-27 15:30+0000\n"
+"PO-Revision-Date: 2026-11-27 15:30+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -17,7 +17,7 @@ msgstr ""
 
 #. module: account_accountant_ce
 #: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_account_invoice_ai
-#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ai_invoice
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
 msgid "AI Invoice Processing"
 msgstr "AI-fakturahantering"
 
@@ -28,17 +28,37 @@ msgid "Accounting"
 msgstr "Bokföring"
 
 #. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid ""
+"Add Sveriges Riksbank as a currency rate provider (daily SEK rates via "
+"REST)."
+msgstr "Lägg till Sveriges Riksbank som växelkursleverantör (dagliga SEK-kurser via REST)."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,help:account_accountant_ce.field_res_config_settings__module_l10n_se_currency_riksbank
+msgid ""
+"Add Sveriges Riksbank as a currency rate provider (daily SEK rates via "
+"REST). Installs l10n_se_currency_riksbank (requires currency_rate_update)."
+msgstr "Lägg till Sveriges Riksbank som växelkursleverantör (dagliga SEK-kurser via REST). Installerar l10n_se_currency_riksbank (kräver currency_rate_update)."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_currency_rate_update
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Automatic Currency Rates"
+msgstr "Automatiska växelkurser"
+
+#. module: account_accountant_ce
 #: model:ir.model,name:account_accountant_ce.model_res_config_settings
 msgid "Config Settings"
 msgstr "Inställningar"
 
 #. module: account_accountant_ce
-#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ai_invoice
-msgid "Digitization (CE)"
-msgstr "Digitalisering (CE)"
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Digitization"
+msgstr "Digitalisering"
 
 #. module: account_accountant_ce
-#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ai_invoice
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
 msgid "Digitize PDF and scanned supplier invoices with AI."
 msgstr "Digitalisera PDF- och skannade leverantörsfakturor med AI."
 
@@ -52,6 +72,111 @@ msgstr ""
 "account_invoice_ai (kräver ai_agent, account_invoice_import och purchase)."
 
 #. module: account_accountant_ce
-#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ai_invoice
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid ""
+"Generate ISO 20022 XML payment files for Swedish domestic credit transfers."
+msgstr "Generera ISO 20022 XML-betalningsfiler för svenska inhemska kreditöverföringar."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,help:account_accountant_ce.field_res_config_settings__module_l10n_se_credit_transfer
+msgid ""
+"Generate ISO 20022 XML payment files for Swedish domestic credit transfers. "
+"Installs l10n_se_credit_transfer."
+msgstr "Generera ISO 20022 XML-betalningsfiler för svenska inhemska kreditöverföringar. Installerar l10n_se_credit_transfer."
+
+#. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Intrastat product declaration to SCB as EDAS XML."
+msgstr "Intrastatvarudeklaration till SCB som EDAS XML."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,help:account_accountant_ce.field_res_config_settings__module_l10n_se_intrastat_product
+msgid ""
+"Intrastat product declaration to SCB as EDAS XML. Installs "
+"l10n_se_intrastat_product (requires intrastat_product and "
+"l10n_se_tax_report)."
+msgstr "Intrastatvarudeklaration till SCB som EDAS XML. Installerar l10n_se_intrastat_product (kräver intrastat_product och l10n_se_tax_report)."
+
+#. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid ""
+"Locks posted journal entries so they cannot be changed or deleted. Every entry gets a hash that chains it to the previous one, which makes tampering detectable.\n"
+"\n"
+"What it means in practice:\n"
+"- A posted entry can no longer be edited, cancelled or reset to draft. Corrections are made with a reversing entry.\n"
+"- The lock is per journal and applies from the moment it is enabled.\n"
+"- It cannot be turned off again once there are journal items.\n"
+"\n"
+"Period closing: when a period is closed with hash-locking enabled (see the Fiscal Year settings), every posted entry in that period is hash-locked at once. That is what makes a closed period final. Closing without hash-locking only blocks new entries in the period; it does not make the existing ones inalterable."
+msgstr ""
+"Låser bokförda verifikationer så att de inte kan ändras eller raderas. Varje verifikation får en hash som kedjar den till den föregående, vilket gör manipulation spårbar.
+"
+"
+"
+"Vad det innebär i praktiken:
+"
+"- En bokförd verifikation kan inte längre redigeras, makuleras eller återställas till utkast. Rättelser görs med en vändande verifikation.
+"
+"- Låset gäller per journal och från det att det aktiveras.
+"
+"- Det kan inte stängas av igen när det finns verifikationsrader.
+"
+"
+"
+"Periodstängning: när en period stängs med hash-lås aktiverat (se inställningarna för räkenskapsår) hash-låses alla bokförda verifikationer i perioden på en gång. Det är det som gör en stängd period slutgiltig. Att stänga utan hash-lås blockerar bara nya verifikationer i perioden; det gör inte de befintliga oåterkalleliga."
+
+#. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Payment orders for Bankgiro, Plusgiro and SEPA."
+msgstr "Betalningsuppdrag för Bankgiro, Plusgiro och SEPA."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,help:account_accountant_ce.field_res_config_settings__module_l10n_se_account_payment_order
+msgid ""
+"Payment orders for Bankgiro, Plusgiro and SEPA. Installs "
+"l10n_se_account_payment_order (requires account_payment_order)."
+msgstr "Betalningsuppdrag för Bankgiro, Plusgiro och SEPA. Installerar l10n_se_account_payment_order (kräver account_payment_order)."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_l10n_se_credit_transfer
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "SEPA Credit Transfer (ISO 20022)"
+msgstr "SEPA-kreditöverföring (ISO 20022)"
+
+#. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
 msgid "Save this page and come back here to set up the feature."
 msgstr "Spara sidan och kom tillbaka hit för att ställa in funktionen."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_l10n_se_currency_riksbank
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Sveriges Riksbank"
+msgstr "Sveriges Riksbank"
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_l10n_se_intrastat_product
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Swedish Intrastat (SCB)"
+msgstr "Svensk Intrastat (SCB)"
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,field_description:account_accountant_ce.field_res_config_settings__module_l10n_se_account_payment_order
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid "Swedish Payment Orders"
+msgstr "Svenska betalningsuppdrag"
+
+#. module: account_accountant_ce
+#: model_terms:ir.ui.view,arch_db:account_accountant_ce.res_config_settings_view_form_ce
+msgid ""
+"Update exchange rates automatically from a provider (European Central Bank "
+"via OCA currency_rate_update)."
+msgstr "Uppdatera växelkurser automatiskt från en leverantör (Europeiska centralbanken via OCA currency_rate_update)."
+
+#. module: account_accountant_ce
+#: model:ir.model.fields,help:account_accountant_ce.field_res_config_settings__module_currency_rate_update
+msgid ""
+"Update exchange rates automatically from a provider. Installs "
+"currency_rate_update (OCA), which provides the European Central Bank "
+"provider."
+msgstr "Uppdatera växelkurser automatiskt från en leverantör. Installerar currency_rate_update (OCA), som ger leverantören Europeiska centralbanken."
