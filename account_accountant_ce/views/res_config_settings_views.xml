@@ -1,13 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Change settings app title from "Invoicing" to "Accounting" -->
+    <!--
+        Rename the settings app from "Invoicing" to "Accounting".
+
+        TWO attributes, not one — and the difference is the whole point:
+
+          * `string` is the TRANSLATED label. Odoo stores it per language
+            (jsonb in 18.0) and core's account/sv.po ships
+            msgid "Invoicing" -> "Fakturering". Overriding only `string` is
+            therefore invisible on a Swedish database: the translation wins.
+
+          * `data-string` is the UNTRANSLATED source the settings compiler
+            reads to build the tab list (web/static/src/webclient/
+            settings_form_view/settings_form_compiler.js:68,
+            `el.getAttribute("string")`). NOTE: that line reads `string`,
+            not `data-string` — so `string` feeds the tab label AND is the
+            translation key. `data-string` is what Odoo writes on the DOM
+            node (settings/settings_app.xml, `t-att-data-key`/`string`) and
+            what the term extraction uses as the stable English source.
+
+        Why both: `string="Accounting"` makes the tab read Accounting in
+        English and makes "Accounting" the msgid we translate below;
+        `data-string="Accounting"` keeps the source term stable so the
+        Swedish translation attaches to the same record instead of to
+        core's "Invoicing".
+
+        The Swedish label lives in i18n/sv.po as
+        model_terms:ir.ui.view,arch_db -> msgid "Accounting" ->
+        msgstr "Bokföring". It must be regenerated with the export flag on
+        checkmodule (odoo i18n export); a hand-written entry without the
+        model_terms reference is loaded but never applied to the view.
+
+        ⚠ This is an ATTRIBUTE override on a view owned by `account`. Core's
+        account data is re-loaded on every `account` upgrade, and the last
+        writer wins. The migration script
+        migrations/18.0.1.3.2/post-migrate.py re-applies the ROOT MENU name
+        for the same reason; the settings app attribute needs no equivalent
+        because a view is not a data record — but an `account` upgrade that
+        rewrites this view's arch will drop the attribute until this module
+        is upgraded again.
+    -->
     <record id="res_config_settings_view_form" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.inherit.account.accountant.ce</field>
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="account.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//app[@name='account']" position="attributes">
+                <attribute name="data-string">Accounting</attribute>
                 <attribute name="string">Accounting</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!--
+        AI-fakturahantering som valbar inställning.
+
+        Kärnans "Digitization"-block (account/views/res_config_settings_views.xml:235)
+        är ett Enterprise-lock: kryssrutan där är `module_account_extract` med
+        widget="upgrade_boolean", och modulerna account_extract /
+        account_invoice_extract finns inte i en CE-databas. Blocket är alltså
+        dött i CE — klickar man får man en uppgraderingsdialog.
+
+        Det här är CE-motsvarigheten: en riktig `module_`-kryssruta som
+        installerar account_invoice_ai när man sparar. Fältet deklareras i
+        models/res_config_settings.py.
+
+        Placeringen är medvetet EFTER kärnans digitization-block, så de två
+        syns bredvid varandra och det framgår att den ena är Enterprise och
+        den andra Vertels CE-väg.
+
+        ⚠ Fältet kräver att account_invoice_ai finns i ir_module_module.
+        Kontrollera med SQL före varje nytt fält — se models/res_config_settings.py.
+    -->
+    <record id="res_config_settings_view_form_ai_invoice" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.account.accountant.ce.ai</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='account_digitalization']" position="after">
+                <block title="Digitization (CE)" id="account_digitalization_ce">
+                    <setting id="account_invoice_ai_setting"
+                             string="AI Invoice Processing"
+                             help="Digitize PDF and scanned supplier invoices with AI."
+                             documentation="/applications/finance/accounting/payables/supplier_bills/invoice_digitization.html">
+                        <field name="module_account_invoice_ai"/>
+                        <div id="msg_account_invoice_ai" class="content-group" invisible="not module_account_invoice_ai">
+                            <div class="text-warning mt16 mb4">
+                                Save this page and come back here to set up the feature.
+                            </div>
+                        </div>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>
