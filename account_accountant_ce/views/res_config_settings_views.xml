@@ -145,16 +145,51 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//setting[@id='update_exchange_rates']" position="after">
+                <!--
+                    One checkbox that expands, then ONE radio choice.
+
+                    Not two checkboxes: ECB and Riksbank both publish EUR/SEK,
+                    so two active providers write the same res.currency.rate
+                    from two sources and the last cron run wins silently.
+                    set_values() enforces one active provider per company.
+
+                    module_l10n_se_currency_riksbank is driven by the radio
+                    (onchange) — it is an install consequence of the choice,
+                    not a decision of its own, so it has no widget here.
+                -->
                 <setting id="currency_rate_update_setting"
                          string="Automatic Currency Rates"
-                         help="Update exchange rates automatically from a provider (European Central Bank via OCA currency_rate_update).">
+                         help="Update exchange rates automatically from a provider.">
                     <field name="module_currency_rate_update"/>
                 </setting>
-                <setting id="l10n_se_currency_riksbank_setting"
-                         string="Sveriges Riksbank"
-                         help="Add Sveriges Riksbank as a currency rate provider (daily SEK rates via REST)."
+                <setting id="currency_rate_provider_setting"
+                         string="Rate Provider"
+                         help="Which source the exchange rates are fetched from. Only one provider can be active at a time."
                          invisible="not module_currency_rate_update">
-                    <field name="module_l10n_se_currency_riksbank"/>
+                    <field name="currency_rate_provider" widget="radio"/>
+                    <field name="module_l10n_se_currency_riksbank" invisible="1"/>
+                </setting>
+            </xpath>
+
+            <!-- ── Avtal ──────────────────────────────────────────── -->
+            <!--
+                OCA's contract view mounts an EMPTY block:
+                    <block title="Contract" name="contract"/>
+                (OCA/contract contract/views/res_config_settings.xml).
+                contract_line_successor fills it, and accounting_core.repo
+                now includes contract.repo — but that module is optional, so
+                on an install without it the block is a heading with nothing
+                under it.
+
+                Checked before adding: the module exists in ir_module_module,
+                otherwise this field would crash the Settings page in
+                onWillStart (see the guard in models/res_config_settings.py).
+            -->
+            <xpath expr="//block[@name='contract']" position="inside">
+                <setting id="contract_line_successor_setting"
+                         string="New Line on Renewal"
+                         help="Create a new contract line on renewal and link it to the original as successor, instead of extending the end date.">
+                    <field name="module_contract_line_successor"/>
                 </setting>
             </xpath>
 
