@@ -65,9 +65,16 @@
                        decoration-danger="payment_state == 'cancelled'" />
                 <field name="actual_payment_date" optional="show" readonly="1" />
             </field>
+            <!-- ISO 20022 fields: hidden by default but selectable. -->
+            <field name="move_line_id" position="after">
+                <field name="priority" optional="hide" />
+                <field name="local_instrument" optional="hide" />
+                <field name="category_purpose" optional="hide" />
+                <field name="purpose" optional="hide" />
+            </field>
             <!-- Lines are created by Select Move Lines, not by hand. -->
             <button name="action_open_business_doc" position="attributes">
-                <attribute name="invisible">1</attribute>
+                <attribute name="string">Form</attribute>
             </button>
         </field>
     </record>

@@ -18,7 +18,7 @@ msgstr ""
 #. module: sfa_payment_order_ui
 #: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__actual_payment_date
 msgid "Actual Payment Date"
-msgstr "Verkligt betaldatum"
+msgstr "Verkligt datum"
 
 #. module: sfa_payment_order_ui
 #: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__posted
@@ -68,12 +68,12 @@ msgstr "Betald"
 #. module: sfa_payment_order_ui
 #: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__date
 msgid "Payment Date"
-msgstr "Betalningsdatum"
+msgstr "Betaldatum"
 
 #. module: sfa_payment_order_ui
 #: model:ir.model,name:sfa_payment_order_ui.model_account_payment_line
 msgid "Payment Lines"
-msgstr "Betalningslinjer"
+msgstr "Betalrader"
 
 #. module: sfa_payment_order_ui
 #: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__payment_state
@@ -105,10 +105,10 @@ msgid ""
 "the date is set from the order's 'Payment Date' option: an overdue bill gets"
 " today's date, so it is paid immediately, while a bill that is not yet due "
 "gets its due date."
-msgstr "Den dag betalningen verkställs av banken. Datumet skickas som begärt exekveringsdatum i betalfilen. När ordern bekräftas sätts datumet från orderns val 'Betalningsdatum': en förfallen faktura får dagens datum, så den betalas omedelbart, medan en faktura som ännu inte förfallit behåller sitt förfallodatum."
+msgstr "Den dag betalningen verkställs av banken. Datumet skickas som begärt exekveringsdatum i betalfilen. När ordern bekräftas sätts datumet från orderns val 'Betaldatum': en förfallen faktura får dagens datum, så den betalas omedelbart, medan en faktura som ännu inte förfallit behåller sitt förfallodatum."
 
 #. module: sfa_payment_order_ui
 #. odoo-python
 #: code:addons/sfa_payment_order_ui/models/account_payment_line.py:0
 msgid "Unsupported operator %(op)s on Actual Payment Date."
-msgstr "Operatören %(op)s stöds inte för Verkligt betaldatum."
+msgstr "Operatören %(op)s stöds inte för Verkligt datum."
