@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 SFA / Vertel AB
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!--
+        The line list is the working surface of the payment order: edit in place,
+        no "Add a line", open-form arrow for the full form, and only the fields
+        the accountant needs.
+    -->
+    <record id="account_payment_line_tree" model="ir.ui.view">
+        <field name="name">account.payment.line.tree (SFA)</field>
+        <field name="model">account.payment.line</field>
+        <field
+            name="inherit_id"
+            ref="account_payment_order.account_payment_line_tree"
+        />
+        <field name="arch" type="xml">
+            <list position="attributes">
+                <attribute name="editable">bottom</attribute>
+                <attribute name="create">0</attribute>
+                <attribute name="open_form_view">1</attribute>
+            </list>
+            <!-- The order column only makes sense in the standalone view. -->
+            <field name="order_id" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+            <field name="communication" position="attributes">
+                <attribute name="optional">show</attribute>
+                <attribute name="readonly">state != 'draft'</attribute>
+            </field>
+            <field name="partner_bank_id" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+            <field name="partner_bank_acc_type" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="move_line_id" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="ml_maturity_date" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+            <field name="date" position="attributes">
+                <attribute name="optional">show</attribute>
+                <attribute name="readonly">state != 'draft'</attribute>
+            </field>
+            <field name="amount_currency" position="attributes">
+                <attribute name="optional">show</attribute>
+                <attribute name="readonly">state != 'draft'</attribute>
+            </field>
+            <field name="name" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <!-- The journal entry, one click away, instead of the item. -->
+            <field name="move_line_id" position="after">
+                <field name="move_id" optional="show" readonly="1" />
+                <field name="payment_state" widget="badge" optional="show"
+                       readonly="1"
+                       decoration-info="payment_state == 'draft'"
+                       decoration-warning="payment_state in ('confirmed', 'generated', 'uploaded', 'posted', 'matched')"
+                       decoration-success="payment_state == 'paid'"
+                       decoration-danger="payment_state == 'cancelled'" />
+                <field name="actual_payment_date" optional="show" readonly="1" />
+            </field>
+            <!-- Lines are created by Select Move Lines, not by hand. -->
+            <button name="action_open_business_doc" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </button>
+        </field>
+    </record>
+
+    <!-- The full form: payment date editable in draft, journal entry clickable. -->
+    <record id="account_payment_line_form" model="ir.ui.view">
+        <field name="name">account.payment.line.form (SFA)</field>
+        <field name="model">account.payment.line</field>
+        <field
+            name="inherit_id"
+            ref="account_payment_order.account_payment_line_form"
+        />
+        <field name="arch" type="xml">
+            <field name="date" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+                <attribute name="force_save">1</attribute>
+            </field>
+            <field name="ml_maturity_date" position="after">
+                <field name="move_id" readonly="1" />
+                <field name="payment_state" widget="badge" />
+                <field name="actual_payment_date" readonly="1" />
+            </field>
+            <field name="payment_ids" position="attributes">
+                <attribute name="readonly">1</attribute>
+                <attribute name="create">0</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>

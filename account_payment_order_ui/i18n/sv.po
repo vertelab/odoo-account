@@ -1,0 +1,114 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* sfa_payment_order_ui
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20261130\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 13:36+0000\n"
+"PO-Revision-Date: 2026-11-30 13:36+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__actual_payment_date
+msgid "Actual Payment Date"
+msgstr "Verkligt betaldatum"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__posted
+msgid "Booked - awaiting bank"
+msgstr "Bokförd - väntar bank"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__cancelled
+msgid "Cancelled"
+msgstr "Avbruten"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__confirmed
+msgid "Confirmed"
+msgstr "Bekräftad"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__draft
+msgid "Draft"
+msgstr "Utkast"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__generated
+msgid "File Generated"
+msgstr "Fil genererad"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__uploaded
+msgid "File Uploaded"
+msgstr "Fil uppladdad"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__move_id
+msgid "Journal Entry"
+msgstr "Verifikation"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__matched
+msgid "Matched with bank"
+msgstr "Matchad med bank"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields.selection,name:sfa_payment_order_ui.selection__account_payment_line__payment_state__paid
+msgid "Paid"
+msgstr "Betald"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__date
+msgid "Payment Date"
+msgstr "Betalningsdatum"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model,name:sfa_payment_order_ui.model_account_payment_line
+msgid "Payment Lines"
+msgstr "Betalningslinjer"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,field_description:sfa_payment_order_ui.field_account_payment_line__payment_state
+msgid "Status"
+msgstr "Status"
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,help:sfa_payment_order_ui.field_account_payment_line__payment_state
+msgid ""
+"Status of this specific payment line. 'Booked - awaiting bank' means the "
+"payment is posted but no bank transaction has been matched yet. 'Matched "
+"with bank' means the transaction is on the statement but the reconciliation "
+"is not finished. 'Paid' means every payment of the line is fully reconciled."
+msgstr "Status för denna specifika betalningsrad. 'Bokförd - väntar bank' betyder att betalningen är bokförd men ingen banktransaktion är matchad ännu. 'Matchad med bank' betyder att transaktionen finns på kontoutdraget men avstämningen är inte klar. 'Betald' betyder att alla betalningar på raden är fullt avstämda."
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,help:sfa_payment_order_ui.field_account_payment_line__actual_payment_date
+msgid ""
+"The day the money actually left the bank account: the date of the matched "
+"bank transaction. As long as no bank transaction is matched, the journal "
+"date of the posted payment is shown, and before that the field is empty."
+msgstr "Den dag pengarna faktiskt lämnade bankkontot: datumet för den matchade banktransaktionen. Så länge ingen banktransaktion är matchad visas bokföringsdatumet för den bokförda betalningen, och innan dess är fältet tomt."
+
+#. module: sfa_payment_order_ui
+#: model:ir.model.fields,help:sfa_payment_order_ui.field_account_payment_line__date
+msgid ""
+"The day the payment is executed by the bank. This date is sent as the "
+"requested execution date in the payment file. When the order is confirmed, "
+"the date is set from the order's 'Payment Date' option: an overdue bill gets"
+" today's date, so it is paid immediately, while a bill that is not yet due "
+"gets its due date."
+msgstr "Den dag betalningen verkställs av banken. Datumet skickas som begärt exekveringsdatum i betalfilen. När ordern bekräftas sätts datumet från orderns val 'Betalningsdatum': en förfallen faktura får dagens datum, så den betalas omedelbart, medan en faktura som ännu inte förfallit behåller sitt förfallodatum."
+
+#. module: sfa_payment_order_ui
+#. odoo-python
+#: code:addons/sfa_payment_order_ui/models/account_payment_line.py:0
+msgid "Unsupported operator %(op)s on Actual Payment Date."
+msgstr "Operatören %(op)s stöds inte för Verkligt betaldatum."

@@ -9,7 +9,7 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='account']" position="inside">
                 <block title="Betalorder — Pending-state" id="payment_pending_block">
-                    <setting id="payment_pending_default_setting" help="When enabled, all NEW payment methods get 'Pending Until Reconciliation' by default. Existing payment methods are not affected.">
+                    <setting id="payment_pending_default_setting" help="När aktiverat får alla NYA betalmetoder 'Pending Until Reconciliation' som standard. Befintliga betalmetoder påverkas inte.">
                         <field name="pending_until_reconciliation_default"/>
                     </setting>
                     <div class="alert alert-info mb-0" role="alert" style="margin-bottom: 0;">
