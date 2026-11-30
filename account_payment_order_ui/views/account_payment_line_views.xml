@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Copyright 2026 SFA / Vertel AB
+<!-- Copyright 2026 Vertel Sverige AB
      License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
 <odoo>
-    <!--
-        The line list is the working surface of the payment order: edit in place,
-        no "Add a line", open-form arrow for the full form, and only the fields
-        the accountant needs.
-    -->
     <record id="account_payment_line_tree" model="ir.ui.view">
-        <field name="name">account.payment.line.tree (SFA)</field>
+        <field name="name">account.payment.line.tree (UI)</field>
         <field name="model">account.payment.line</field>
         <field
             name="inherit_id"
@@ -24,6 +19,7 @@
             <field name="order_id" position="attributes">
                 <attribute name="optional">hide</attribute>
             </field>
+            <!-- Logical order: identity -> partner -> dates -> amounts -> status -> extras -->
             <field name="partner_id" position="attributes">
                 <attribute name="optional">show</attribute>
             </field>
@@ -54,7 +50,7 @@
             <field name="name" position="attributes">
                 <attribute name="optional">hide</attribute>
             </field>
-            <!-- The journal entry, one click away, instead of the item. -->
+            <!-- Journal entry + status + actual payment date. -->
             <field name="move_line_id" position="after">
                 <field name="move_id" optional="show" readonly="1" />
                 <field name="payment_state" widget="badge" optional="show"
@@ -72,16 +68,14 @@
                 <field name="category_purpose" optional="hide" />
                 <field name="purpose" optional="hide" />
             </field>
-            <!-- Lines are created by Select Move Lines, not by hand. -->
             <button name="action_open_business_doc" position="attributes">
                 <attribute name="string">Form</attribute>
             </button>
         </field>
     </record>
 
-    <!-- The full form: payment date editable in draft, journal entry clickable. -->
     <record id="account_payment_line_form" model="ir.ui.view">
-        <field name="name">account.payment.line.form (SFA)</field>
+        <field name="name">account.payment.line.form (UI)</field>
         <field name="model">account.payment.line</field>
         <field
             name="inherit_id"
