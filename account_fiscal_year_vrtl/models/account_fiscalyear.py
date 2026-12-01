@@ -23,7 +23,6 @@ class AccountFiscalYear(models.Model):
         string="Status",
         readonly=True,
         default="draft",
-        tracking=True,
     )
 
     @api.constrains("date_from", "date_to")
