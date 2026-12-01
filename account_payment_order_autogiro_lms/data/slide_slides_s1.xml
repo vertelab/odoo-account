@@ -18,7 +18,7 @@
     <!-- SLIDE 1.0: Innan du börjar — förkunskaper -->
     <record id="slide_s1_00" model="slide.slide">
         <field name="name">Innan du börjar — förkunskaper</field>
-        <field name="sequence">5</field>
+        <field name="sequence">10</field>
         <field name="slide_category">article</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -101,7 +101,7 @@
     <!-- SLIDE 1.1: Fyra vägar — fyra olika utfall -->
     <record id="slide_s1_01" model="slide.slide">
         <field name="name">Fyra vägar — fyra olika utfall</field>
-        <field name="sequence">10</field>
+        <field name="sequence">20</field>
         <field name="slide_category">article</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -163,7 +163,7 @@
     <!-- SLIDE 1.2: De fyra vägarna i korthet -->
     <record id="slide_s1_02" model="slide.slide">
         <field name="name">De fyra vägarna i korthet</field>
-        <field name="sequence">20</field>
+        <field name="sequence">30</field>
         <field name="slide_category">article</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -242,7 +242,7 @@
     <!-- SLIDE 1.3: Beslutsguide (Infographic) -->
     <record id="slide_s1_03" model="slide.slide">
         <field name="name">Beslutsguide — vilken väg ska jag välja?</field>
-        <field name="sequence">30</field>
+        <field name="sequence">40</field>
         <field name="slide_category">infographic</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -254,8 +254,8 @@
 
     <!-- SLIDE 1.4: Quiz — översikt -->
     <record id="slide_s1_04" model="slide.slide">
-        <field name="name">🧪 Testa dina kunskaper — översikt</field>
-        <field name="sequence">40</field>
+        <field name="name">🧪 Frågor — översikt</field>
+        <field name="sequence">50</field>
         <field name="slide_category">quiz</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>

@@ -12,13 +12,13 @@
         <field name="name">3. Manuell betalning — datum och Autogiro</field>
         <field name="is_category" eval="True"/>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
-        <field name="sequence">90</field>
+        <field name="sequence">120</field>
     </record>
 
     <!-- SLIDE 3.1: Väg c — Manuell betalning med datum -->
     <record id="slide_s3_01" model="slide.slide">
         <field name="name">Väg c — Manuell betalning med datum</field>
-        <field name="sequence">100</field>
+        <field name="sequence">130</field>
         <field name="slide_category">article</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -60,7 +60,30 @@
             </div>
         </div>
     </div>
+</section><section class="s_image_gallery o_not_editable pt24 pb24" data-columns="1">
+    <div class="container">
+        <figure class="figure text-center">
+            <img src="/account_payment_order_autogiro_lms/static/src/img/11-wizard-med-rader.png"
+                 alt="Wizarden med ifyllda rader — betalningsdatum ligger under memo-fältet."
+                 class="img img-fluid o_we_custom_image rounded"
+                 data-mimetype="image/png"/>
+            <figcaption class="figure-caption mt-2">Wizarden med ifyllda rader — betalningsdatum ligger under memo-fältet.</figcaption>
+        </figure>
+    </div>
 </section>
+
+<section class="s_image_gallery o_not_editable pt32 pb32" data-columns="1">
+    <div class="container">
+        <figure class="figure text-center">
+            <img src="/account_payment_order_autogiro_lms/static/src/img/13-betalorder-bekraftad.png"
+                 alt="Betalordern efter bekräftelse — raderna är låsta och filen kan genereras."
+                 class="img img-fluid o_we_custom_image rounded"
+                 data-mimetype="image/png"/>
+            <figcaption class="figure-caption mt-2">Betalordern efter bekräftelse — raderna är låsta och filen kan genereras.</figcaption>
+        </figure>
+    </div>
+</section>
+
 
 <section class="s_text_block pt32 pb48">
     <div class="container s_allow_columns">
@@ -101,7 +124,7 @@
     <!-- SLIDE 3.2: Väg d — Manuell betalning med Pågående-metod -->
     <record id="slide_s3_02" model="slide.slide">
         <field name="name">Väg d — Manuell betalning med Pågående-metod (undantag)</field>
-        <field name="sequence">110</field>
+        <field name="sequence">140</field>
         <field name="slide_category">article</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -152,6 +175,18 @@
         </div>
     </div>
 </section>
+<section class="s_image_gallery o_not_editable pt32 pb32" data-columns="1">
+    <div class="container">
+        <figure class="figure text-center">
+            <img src="/account_payment_order_autogiro_lms/static/src/img/18-autogiro-pending-sv.png"
+                 alt="Autogiro: fältet Väntar på avstämning styr om fakturan stannar som Pågående."
+                 class="img img-fluid o_we_custom_image rounded"
+                 data-mimetype="image/png"/>
+            <figcaption class="figure-caption mt-2">Autogiro: fältet Väntar på avstämning styr om fakturan stannar som Pågående.</figcaption>
+        </figure>
+    </div>
+</section>
+
 
 <section class="s_text_block pt32 pb48">
     <div class="container s_allow_columns">
@@ -179,7 +214,7 @@
     <!-- SLIDE 3.3: Pay-knappen — datum vs Autogiro (Infographic) -->
     <record id="slide_s3_03" model="slide.slide">
         <field name="name">Pay-knappen — datum vs Autogiro</field>
-        <field name="sequence">120</field>
+        <field name="sequence">150</field>
         <field name="slide_category">infographic</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -192,7 +227,7 @@
     <!-- SLIDE 3.4: Tillståndsdiagram -->
     <record id="slide_s3_04" model="slide.slide">
         <field name="name">Följ fakturan från obetald till betald</field>
-        <field name="sequence">125</field>
+        <field name="sequence">160</field>
         <field name="slide_category">infographic</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
@@ -204,8 +239,8 @@
 
     <!-- SLIDE 3.5: Quiz — manuell betalning -->
     <record id="slide_s3_05" model="slide.slide">
-        <field name="name">🧪 Testa dina kunskaper — manuell betalning</field>
-        <field name="sequence">130</field>
+        <field name="name">🧪 Frågor — manuell betalning</field>
+        <field name="sequence">170</field>
         <field name="slide_category">quiz</field>
         <field name="channel_id" ref="account_payment_order_autogiro_lms.slide_channel_payment"/>
         <field name="is_published" eval="True"/>
