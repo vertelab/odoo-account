@@ -69,7 +69,7 @@
                     readonly="1"
                 >
                     <field name="is_pending_bank" widget="boolean" />
-                    <span class="o_stat_text">Väntar på bank</span>
+                    <span class="o_stat_text">Waiting for Bank</span>
                 </button>
             </xpath>
         </field>

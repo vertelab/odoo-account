@@ -22,25 +22,26 @@ class AccountMove(models.Model):
     _inherit = "account.move"
 
     is_pending_bank = fields.Boolean(
-        string="Väntar på bank",
+        string="Waiting for Bank",
         copy=False,
         compute="_compute_is_pending_bank",
         store=True,
         readonly=False,
-        help="Satt när fakturan väntar på att banken ska stämma av betalningen. "
-        "Gäller både Pay-knappen (flaggan skrivs direkt) och betalorder "
-        "(härleds från betalningsraderna). Fakturan visas som 'Pågående' "
-        "tills banktransaktionen avstämts.",
+        help="Set when the invoice is waiting for the bank to reconcile the "
+        "payment. Applies both to the Pay button (the flag is written "
+        "directly) and to payment orders (derived from the payment lines). "
+        "The invoice shows as 'In Payment' until the bank transaction has "
+        "been reconciled.",
     )
 
     # The manual flag written by the Pay button. Kept separate from the stored
     # computed field above so a payment order can never be "un-flagged" by a
     # recompute: the compute ORs this value in.
     is_pending_bank_manual = fields.Boolean(
-        string="Väntar på bank (manuellt)",
+        string="Waiting for Bank (manual)",
         copy=False,
-        help="Tekniskt fält: sätts av Pay-knappen när ingen betalorder finns. "
-        "Slås ihop med betalorder-signalen i is_pending_bank.",
+        help="Technical field: set by the Pay button when no payment order "
+        "exists. Merged with the payment-order signal in is_pending_bank.",
     )
 
     @api.depends(
