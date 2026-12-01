@@ -85,17 +85,20 @@
 
 
     <!--
-        OCA account_credit_control declares Credit Control under
-        account.menu_finance. Without this it stays under the hidden root
-        and disappears from the UI.
-    -->
-    <record id="account_credit_control.base_credit_control_menu" model="ir.ui.menu">
-        <field name="parent_id" ref="menu_accounting"/>
-    </record>
+        Reparenting a menu that belongs to ANOTHER module cannot be a <record>.
 
-    <!-- account_enablebanking declares its payment menu under account.menu_finance. -->
-    <record id="account_enablebanking.menu_enable_banking_payment" model="ir.ui.menu">
-        <field name="parent_id" ref="menu_accounting"/>
-    </record>
+        <record id="other_module.xmlid"> runs _test_xml_id(), which asserts that
+        the module named in the xmlid is installed:
+
+            AssertionError: The ID "account_credit_control.base_credit_control_menu"
+            refers to an uninstalled module
+
+        account_credit_control and account_enablebanking are optional here (both
+        are uninstalled in production), so a <record> makes this module
+        impossible to upgrade. The reparenting is therefore done in
+        post_init_hook/post_load_hook instead — see hooks.py, which is also
+        where the list of optional menus lives now. A menu that is not present
+        is simply skipped.
+    -->
 
 </odoo>
