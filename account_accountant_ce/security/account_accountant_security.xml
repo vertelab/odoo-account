@@ -27,4 +27,53 @@
     <record model="ir.module.category" id="base.module_category_accounting_accounting">
         <field name="name">Accounting</field>
     </record>
+
+    <!--
+        Full accounting ska folja med bokforingsrattigheterna.
+
+        I Community ar ``group_account_user`` ("Show Full Accounting Features")
+        grindad i kod overallt — installningar, betalningar, rapporter — men den
+        ligger i ``base.module_category_hidden`` och satts darfor aldrig via
+        anvandarformularet. Formularet visar bara tva grupper ur kategorin
+        Accounting: ``group_account_invoice`` (Invoicing) och
+        ``group_account_manager`` (Administrator).
+
+        Community:s egen kedja ar:
+
+            group_account_manager  ->  group_account_invoice       (bara)
+            group_account_user     ->  readonly + basic
+
+        Alltsa: den som far "Administrator" — dvs bokforingsrattigheter — far
+        INTE ``group_account_user``, och tappar darmed alla funktioner som
+        grindas av den. Man maste dessutom kryssa en grupp som inte gar att se.
+
+        Har laggs darfor en extra implikation till, utan att rora Community:s
+        befintliga ``implied_ids`` (se varningen ovan om varfor de inte far
+        skrivas over)::
+
+            group_account_manager  ->  group_account_user
+
+        Det ar en ren utokning — ingenting tas bort — och den ar idempotent.
+        ``group_account_user`` implicerar i sin tur readonly + basic, och basic
+        implicerar invoice, sa hela kedjan blir komplett.
+
+        Anvandaren i sig far inte fler rattigheter an vad bokforingsrollen
+        redan ger: ``group_account_user`` ar den grupp Odoo sjalv beskriver som
+        "the accountant: he can do everything except advanced config".
+    -->
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('account.group_account_user'))]"/>
+    </record>
+
+    <!--
+        Samma sak for admin: admin ska alltid ha full accounting.
+
+        ``account`` satter redan ``group_account_manager`` pa ``base.user_admin``
+        i sin egen datafil, och den har raden ar en belaggd sakerhet ifall en
+        uppgradering eller en manuell andring tar bort den. ``(4, ...)`` ar
+        idempotent — ingenting tas bort, raden laggs till om den saknas.
+    -->
+    <record id="base.user_admin" model="res.users">
+        <field name="groups_id" eval="[(4, ref('account.group_account_user'))]"/>
+    </record>
 </odoo>

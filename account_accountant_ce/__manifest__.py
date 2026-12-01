@@ -84,6 +84,8 @@ Accounting UI (CE)
     ],
     'demo': [
     ],
+    'post_init_hook': 'post_init_hook',
+    'post_load_hook': 'post_load_hook',
     'installable': True,
     'application': True,
 }
