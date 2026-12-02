@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Vertel Sverige AB (<https://vertel.se>)
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!--
+        The statement is a currency statement (T/11521).
+
+        OCA's template (partner_statement.outstanding_balance) renders:
+            Reference number | Date | Due Date | Description
+            | Original | Open Amount | Balance
+
+        All three amount columns are in the transaction currency, so a
+        partner with SEK and EUR open items gets the same figure twice in
+        two currencies with no label saying which is which. We replace the
+        three amount columns with five, all in the company currency except
+        the currency code itself:
+
+            Original in SEK      original_amount      booked amount
+            Remaining in SEK     remaining_amount     open, at date_end rate
+            Currency             original_currency    blank for SEK lines
+            Currency difference  currency_difference  original - remaining
+            Of which unrealised  unrealized_amount    remaining - booked open
+
+        The last column is what l10n_se_currency_revaluation would book; the
+        difference column also contains the part already realised by a
+        payment. The columns are prepared in report/outstanding_statement.p.py
+        (_vrtl_fill_currency_amounts) and mirrored in the XLSX export
+        (report/outstanding_statement_xlsx.p.py) — keep the order in sync.
+
+        Header and body are replaced as whole <tr>s: OCA's header has 7
+        cells and the body 7 cells, and inserting into the middle of either
+        would leave the footer row (which spans columns) misaligned.
+    -->
+    <template
+        id="outstanding_balance_vrtl"
+        inherit_id="partner_statement.outstanding_balance"
+        priority="99"
+    >
+        <xpath expr="//thead/tr" position="replace">
+            <tr>
+                <th>Reference number</th>
+                <th>Date</th>
+                <th>Due Date</th>
+                <th>Description</th>
+                <th class="amount">Original in SEK</th>
+                <th class="amount">Remaining in SEK</th>
+                <th class="amount">Currency difference</th>
+                <th class="amount">Of which unrealised</th>
+            </tr>
+        </xpath>
+
+        <xpath expr="//tbody/tr[@t-foreach]" position="replace">
+            <tr t-foreach="currency[line_type]" t-as="line" t-att-class="''">
+                <td>
+                    <span t-out="line['move_id']" />
+                </td>
+                <td>
+                    <span t-out="line['date']" />
+                </td>
+                <td>
+                    <span t-out="line['date_maturity']" />
+                </td>
+                <td>
+                    <t t-if="line['name'] != '/'">
+                        <t t-if="not line['ref']">
+                            <span t-out="line['name']" />
+                        </t>
+                        <t t-if="line['ref'] and not line['name']">
+                            <span t-out="line['ref']" />
+                        </t>
+                        <t t-if="line['ref'] and line['name']">
+                            <t
+                                t-if="line['name'] not in line['ref'] or line['name'] == line['ref']"
+                            >
+                                <span t-out="line['name']" />
+                            </t>
+                            <t t-if="line['ref'] not in line['name']">
+                                <span t-out="line['ref']" />
+                            </t>
+                        </t>
+                    </t>
+                    <t t-if="line['name'] == '/'">
+                        <span t-out="line['ref']" />
+                    </t>
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="line.get('original_amount')"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="line.get('remaining_amount')"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="line.get('currency_difference')"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="line.get('unrealized_amount')"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+            </tr>
+        </xpath>
+
+        <!--
+            Footer: sum the four amount columns and list the currencies that
+            actually occur in the section. The currency column is not a
+            number, so it is a sorted, comma-separated list of the codes.
+        -->
+        <xpath expr="//tbody/tr[not(@t-foreach)]" position="replace">
+            <t
+                t-set="vrtl_rows"
+                t-value="currency[line_type]"
+            />
+            <t
+                t-set="vrtl_currencies"
+                t-value="sorted(set(line.get('original_currency') for line in vrtl_rows if line.get('original_currency')))"
+            />
+            <t
+                t-set="vrtl_unrealized_total"
+                t-value="sum(line.get('unrealized_amount') or 0.0 for line in vrtl_rows if line.get('unrealized_amount') is not False)"
+            />
+            <tr>
+                <td />
+                <td>
+                    <span t-out="ending_date" />
+                </td>
+                <td colspan="2">Ending Balance</td>
+                <td class="amount">
+                    <span
+                        t-out="sum(line.get('original_amount') or 0.0 for line in vrtl_rows)"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="sum(line.get('remaining_amount') or 0.0 for line in vrtl_rows)"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="sum(line.get('currency_difference') or 0.0 for line in vrtl_rows)"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+                <td class="amount">
+                    <span
+                        t-out="vrtl_unrealized_total"
+                        t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"
+                    />
+                </td>
+            </tr>
+        </xpath>
+    </template>
+    <!--
+        Show the balance date in the statement header (T/11521).
+
+        OCA's header only prints "Date:" (today's date), so a statement run
+        for a closing date looks identical to one run today. The currency
+        columns are translated at ``date_end``, which makes the balance date
+        part of the result rather than a filter, so it has to be visible on
+        the printed page, not only in the wizard that produced it.
+
+        The activity statements also carry ``date_start``; it is printed when
+        present so the reader can see that the listing starts there while the
+        rate is still the balance date's.
+    -->
+    <template
+        id="outstanding_statement_document_vrtl"
+        inherit_id="partner_statement.outstanding_statement_document"
+        priority="99"
+    >
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div class="col-3 bm-2">
+                <strong>Balance date:</strong>
+                <p t-out="d['end']" class="m-0" />
+            </div>
+            <div t-if="d.get('start')" class="col-3 bm-2">
+                <strong>Period from:</strong>
+                <p t-out="d['start']" class="m-0" />
+            </div>
+        </xpath>
+    </template>
+</odoo>

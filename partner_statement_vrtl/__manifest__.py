@@ -21,26 +21,31 @@
 
 {
     'name': 'Partner Statement (Vertel)',
-    'version': '1.0',
-    'summary': 'Consistent sign convention and remaining amount for partner statements',
+    'version': '1.2',
+    'summary': 'Currency statement for partners: amounts in SEK with the '
+               'currency difference',
     'category': 'Accounting/Accounting',
     'description': """
-Extends OCA partner_statement with a consistent sign convention and an
-explicit remaining amount.
+Extends OCA partner_statement with a consistent sign convention and a
+statement of the open items in the company currency.
 
 Features:
 
 * Amounts owed by the customer are positive, credit balances (credit
   notes, unapplied prepayments) are negative.
-* An explicit Reconciled column (original minus remaining).
-* An explicit Remaining column computed from reconciliations.
-* The same column set in the XLSX export (OCA's spreadsheet layout has
-  no Reconciled column, so HTML/PDF and Excel disagreed).
+* Every amount is shown in the company currency: the booked amount, and
+  the amount still open translated at the statement date.
+* The transaction currency is shown as a code, and the difference between
+  the two amounts as its own column, split into the realised and the
+  unrealised part.
+* The same column set in the XLSX export (OCA's spreadsheet layout is in
+  the transaction currency, so HTML/PDF and Excel disagreed).
 
 Background (T/11336): prepayments that have been reconciled against
 invoices disappear from the OCA open-items reports, and the remaining
-prepayment amount is not visible. See the task description for the full
-investigation.
+prepayment amount is not visible.
+Background (T/11521): the statement is the calculation basis for the
+currency revaluation — see the README for the column definitions.
     """,
     'author': 'Vertel Sverige AB',
     'website': 'https://vertel.se/apps/odoo-account/partner_statement_vrtl',
@@ -49,6 +54,12 @@ investigation.
     'depends': [
         'partner_statement',
         'report_xlsx_helper',
+        # views/open_items_report.xml inherits three templates from it. It was
+        # missing from depends, so the module could not be installed on a
+        # database where account_financial_report was not already present:
+        # the xpath target did not exist and the load failed with a
+        # ParseError before the module was ever marked installed.
+        'account_financial_report',
     ],
     'data': [
         'views/outstanding_statement.xml',
