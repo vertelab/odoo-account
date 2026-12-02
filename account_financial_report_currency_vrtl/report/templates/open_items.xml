@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Vertel Sverige AB (<https://vertel.se>)
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!--
+        Replace OCA's amount columns with the four valuation columns (T/11521).
+
+        OCA's line row ends with:
+            Due date | Original | Residual | [Cur. | Cur. Original | Cur. Residual]
+
+        All of those are in the transaction currency, so a EUR invoice shows
+        the same figure twice and never the SEK value the balance sheet
+        carries. They are replaced by:
+
+            Due date | Original in SEK | Remaining in SEK
+                     | Valuta original | Valuta differens
+
+        "Valuta original" is blank for a SEK line and carries the currency
+        code plus the booking-date value for a foreign one. "Valuta
+        differens" is blank for a SEK line.
+
+        Header, body and the ending-balance row are replaced as whole blocks:
+        the three share one column grid, and changing only one of them shifts
+        every amount by a column.
+    -->
+    <template
+        id="report_open_items_lines_header_vrtl"
+        inherit_id="account_financial_report.report_open_items_lines_header"
+        priority="99"
+    >
+        <xpath expr="//div[hasclass('act_as_row')]" position="replace">
+            <div class="act_as_row labels">
+                <div class="act_as_cell first_column" style="width: 5.51%;">Date</div>
+                <div class="act_as_cell" style="width: 9.76%;">Entry</div>
+                <div class="act_as_cell" style="width: 4.78%;">Journal</div>
+                <div class="act_as_cell" style="width: 5.38%;">Account</div>
+                <div class="act_as_cell" style="width: 15.07%;">Partner</div>
+                <div class="act_as_cell" style="width: 20.5%;">Ref - Label</div>
+                <div class="act_as_cell" style="width: 6.47%;">Due date</div>
+                <div class="act_as_cell amount" style="width: 8%;">Original in SEK</div>
+                <div class="act_as_cell amount" style="width: 8%;">Remaining in SEK</div>
+                <div class="act_as_cell amount" style="width: 8%;">Valuta original</div>
+                <div class="act_as_cell amount" style="width: 8%;">Valuta differens</div>
+            </div>
+        </xpath>
+    </template>
+
+    <template
+        id="report_open_items_lines_vrtl"
+        inherit_id="account_financial_report.report_open_items_lines"
+        priority="99"
+    >
+        <xpath expr="//div[hasclass('act_as_row')]" position="replace">
+            <div class="act_as_row lines">
+                <div class="act_as_cell left">
+                    <span t-out="line['date'].strftime('%d/%m/%Y')" />
+                </div>
+                <div class="act_as_cell left">
+                    <span
+                        t-att-res-id="line['entry_id']"
+                        res-model="account.move"
+                        view-type="form"
+                    >
+                        <t t-esc="line['move_name']" />
+                    </span>
+                </div>
+                <div class="act_as_cell left">
+                    <span
+                        t-att-res-id="journals_data[line['journal_id']]['id']"
+                        res-model="account.journal"
+                        view-type="form"
+                    >
+                        <t t-esc="journals_data[line['journal_id']]['code']" />
+                    </span>
+                </div>
+                <div class="act_as_cell left">
+                    <span
+                        t-att-res-id="line['account_id']"
+                        res-model="account.account"
+                        view-type="form"
+                    >
+                        <t t-esc="accounts_data[line['account_id']]['code']" />
+                    </span>
+                </div>
+                <div class="act_as_cell left">
+                    <span
+                        t-if="line['partner_id'] != 0"
+                        t-att-res-id="line['partner_id']"
+                        res-model="res.partner"
+                        view-type="form"
+                    >
+                        <t t-esc="line['partner_name']" />
+                    </span>
+                </div>
+                <div class="act_as_cell left">
+                    <span t-esc="limit_text(line['ref_label'], 'label_text_limit')" />
+                </div>
+                <div class="act_as_cell left">
+                    <span t-esc="line['date_maturity']" />
+                </div>
+                <div class="act_as_cell amount">
+                    <span
+                        t-out="line.get('original_amount')"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+                <div class="act_as_cell amount">
+                    <span
+                        t-out="line.get('remaining_amount')"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+                <div class="act_as_cell amount">
+                    <!-- Blank for a SEK line; currency code plus the value
+                         the line had when it was issued. -->
+                    <t t-if="line.get('currency_original')">
+                        <span t-out="line['currency_original']" />
+                        <br />
+                        <span
+                            t-out="line.get('booked_value')"
+                            t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                        />
+                    </t>
+                </div>
+                <div class="act_as_cell amount">
+                    <span
+                        t-if="line.get('currency_original')"
+                        t-out="line.get('currency_difference')"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!--
+        Ending-balance row: the totals go under the column they belong to.
+        OCA wrote a single figure in the residual column; with the new grid
+        that is column 9 (Remaining in SEK), and the other three follow it.
+    -->
+    <template
+        id="report_open_items_ending_cumul_vrtl"
+        inherit_id="account_financial_report.report_open_items_ending_cumul"
+        priority="99"
+    >
+        <xpath expr="//div[hasclass('act_as_row')]" position="replace">
+            <div class="act_as_row labels" style="font-weight: bold;">
+                <t t-if='type == "account_type"'>
+                    <div class="act_as_cell first_column" style="width: 36.34%;">
+                        <span t-esc="accounts_data[account_id]['code']" />
+                        -
+                        <span t-esc="accounts_data[account_id]['name']" />
+                    </div>
+                    <div class="act_as_cell right" style="width: 28.66%;">
+                        Ending balance
+                    </div>
+                </t>
+                <t t-if='type == "partner_type"'>
+                    <div class="act_as_cell first_column" style="width: 36.34%;" />
+                    <div class="act_as_cell right" style="width: 28.66%;">
+                        Partner ending balance
+                    </div>
+                </t>
+                <t t-if='type == "partner_subtotal_type"'>
+                    <div class="act_as_cell first_column" style="width: 36.34%;" />
+                    <t
+                        t-set="partner"
+                        t-value="env['res.partner'].browse(partner_id_key)"
+                    />
+                    <t t-if="partner">
+                        <span t-esc="partner.name" />
+                    </t>
+                    <div class="act_as_cell right" style="width: 28.66%;">
+                        Ending balance
+                    </div>
+                </t>
+                <div class="act_as_cell" style="width: 6.47%;" />
+                <t
+                    t-set="vrtl_bucket"
+                    t-value="type == 'account_type'
+                             and vrtl_account_totals.get(account_id)
+                             or type == 'partner_type'
+                             and vrtl_account_totals.get(account_id)
+                             or type == 'partner_subtotal_type'
+                             and vrtl_partner_totals.get((account_id, partner_id_key))
+                             or {}"
+                />
+                <div class="act_as_cell amount" style="width: 8%;">
+                    <span
+                        t-out="vrtl_bucket.get('original', 0.0)"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+                <div class="act_as_cell amount" style="width: 8%;">
+                    <span
+                        t-out="vrtl_bucket.get('remaining', 0.0)"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+                <div class="act_as_cell amount" style="width: 8%;">
+                    <span
+                        t-out="vrtl_bucket.get('booked', 0.0)"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+                <div class="act_as_cell amount" style="width: 8%;">
+                    <span
+                        t-out="vrtl_bucket.get('difference', 0.0)"
+                        t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"
+                    />
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

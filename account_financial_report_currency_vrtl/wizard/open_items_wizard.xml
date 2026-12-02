@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Vertel Sverige AB (<https://vertel.se>)
+     License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- The help texts are on the fields themselves (wizard/open_items_wizard.py);
+         this view only makes sure they are rendered as tooltips. -->
+    <record id="open_items_wizard_view" model="ir.ui.view">
+        <field name="name">open.items.report.wizard.form (currency)</field>
+        <field name="model">open.items.report.wizard</field>
+        <field name="inherit_id" ref="account_financial_report.open_items_wizard" />
+        <field name="arch" type="xml">
+            <field name="date_from" position="attributes">
+                <attribute name="help">Show only lines dated after this date. It does NOT affect the exchange rate: the remaining amount and the currency difference are always translated at the &quot;To&quot; date's rate.</attribute>
+            </field>
+            <field name="date_at" position="attributes">
+                <attribute name="help">Balance date. Open items up to this date are listed, and the remaining amount of a foreign-currency line is translated to the company currency at this date's exchange rate. The currency difference is calculated against this rate, so moving the date changes the difference.</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>
