@@ -255,6 +255,12 @@ class EnableBankingPayment(models.Model):
                     headers=base_headers,
                     timeout=30,
                 )
+                if response.status_code not in (200, 202, 204, 404):
+                    _logger.warning(
+                        "Enable Banking cancel returned %s: %s",
+                        response.status_code,
+                        response.text[:300],
+                    )
             except Exception as e:
                 _logger.warning("Error cancelling payment: %s", e)
 
