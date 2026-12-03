@@ -272,6 +272,14 @@
         <field name="completion_time">0.10</field>
         <field name="image_1920" type="base64" file="account_payment_order_autogiro_lms/static/src/img/diagram_order_outcome.png"/>
         <field name="description">Jämförelse: identisk betalorder, två utfall. Vänster: metod som inte väntar → fakturan Betald direkt. Höger: metod som väntar (Autogiro) → fakturan Pågående till du stämt av bankraden.</field>
+    
+        <field name="html_content" type="html">
+<section class="s_text_block pt16 pb16">
+    <div class="container">
+        <img src="/account_payment_order_autogiro_lms/static/src/img/s1_pay_button.png" alt="" class="img-fluid mx-auto d-block" style="max-width:100%;height:auto;"/>
+    </div>
+</section>
+</field>
     </record>
 
     <!-- SLIDE 2.4: Så känner du igen en Pågående faktura -->
@@ -370,6 +378,14 @@
         <field name="quiz_third_attempt_reward">50</field>
         <field name="quiz_fourth_attempt_reward">25</field>
         <field name="description">Testa dina kunskaper om betalorder — vanlig och med Autogiro.</field>
+    
+        <field name="html_content" type="html">
+<section class="s_text_block pt16 pb16">
+    <div class="container">
+        <img src="/account_payment_order_autogiro_lms/static/src/img/s1_invoice_journey.png" alt="" class="img-fluid mx-auto d-block" style="max-width:100%;height:auto;"/>
+    </div>
+</section>
+</field>
     </record>
 
     <record id="slide_s2_05_q1" model="slide.question">
