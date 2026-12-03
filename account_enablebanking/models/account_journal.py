@@ -1,14 +1,13 @@
 import logging
-from lxml import etree
+import re
+
+import requests
+from dateutil.relativedelta import relativedelta, MO, SU
+
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
-from datetime import datetime, timezone, timedelta, date
-from dateutil.relativedelta import relativedelta, MO, SU
-import calendar
-import re
-import requests
-from pprint import pprint
-from re import search
+
+from datetime import datetime, date
 
 _logger = logging.getLogger(__name__)
 
@@ -16,31 +15,75 @@ _logger = logging.getLogger(__name__)
 class AccountJournal(models.Model):
     _inherit = "account.journal"
 
-    notify_user_id = fields.Many2one("res.users", string="User to Notify", help="User to notify when transaction sync "
-                                                                                "fails")
+    notify_user_id = fields.Many2one(
+        "res.users",
+        string="User to Notify",
+        help="User to notify when transaction sync fails",
+    )
+
+    def _enable_banking_api_partner(self):
+        """Resolve the res.partner holding the Enable Banking credentials."""
+        self.ensure_one()
+        if self.bank_account_id:
+            return self.bank_account_id._enable_banking_api_partner()
+        return self.env["enable.banking.api.mixin"]._enable_banking_api_partner()
+
     def action_sync_transactions_with_enable_banking(self):
+        self.ensure_one()
+        if not self.bank_account_id or not self.bank_account_id.account_uuid:
+            raise UserError(
+                _(
+                    "The journal %(journal)s has no bank account linked to Enable "
+                    "Banking. Run Sync Accounts on the bank first, then link the "
+                    "account to the journal.",
+                    journal=self.display_name,
+                )
+            )
         return {
-            'name': _('Enable Banking Transaction'),
-            'res_model': 'enable.banking.transaction.wizard',
-            'view_mode': 'form',
-            'context': {
-                'default_journal_id': self.id,
-                'default_account_uuid': self.bank_account_id.account_uuid,
+            "name": _("Enable Banking Transaction"),
+            "res_model": "enable.banking.transaction.wizard",
+            "view_mode": "form",
+            "context": {
+                "default_journal_id": self.id,
+                "default_account_uuid": self.bank_account_id.account_uuid,
             },
-            'target': 'new',
-            'type': 'ir.actions.act_window',
+            "target": "new",
+            "type": "ir.actions.act_window",
         }
 
     def action_sync_balances_with_enable_banking(self):
-        partner_id = self.bank_id.api_contact_integration
-        api_url, private_key, application_id, base_headers = partner_id.request_essentials()
+        self.ensure_one()
+        if not self.bank_account_id or not self.bank_account_id.account_uuid:
+            raise UserError(_("No Enable Banking account linked to %s.", self.display_name))
+        api_url, private_key, application_id, base_headers = (
+            self._enable_banking_api_partner().request_essentials()
+        )
         account_uid = self.bank_account_id.account_uuid
-        account_balance = requests.get(f"{api_url}/accounts/{account_uid}/balances", headers=base_headers)
-        if account_balance.status_code == 200:
-            _logger.info(f'Enable Banking Balances {account_balance.json()}')
-        else:
-            _logger.error(f"Error response {account_balance.status_code}: {account_balance.text}", )
-            return False
+        response = requests.get(
+            f"{api_url}/accounts/{account_uid}/balances",
+            headers=base_headers,
+            timeout=30,
+        )
+        if response.status_code == 200:
+            _logger.info("Enable Banking balances %s", response.json())
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Enable Banking"),
+                    "message": _("Balances fetched — see the server log for details."),
+                    "type": "success",
+                    "sticky": False,
+                },
+            }
+        _logger.error("Error response %s: %s", response.status_code, response.text)
+        raise UserError(
+            _(
+                "Could not fetch balances: %(status)s %(body)s",
+                status=response.status_code,
+                body=response.text[:500],
+            )
+        )
 
     def _valid_journals(self):
         journal_ids = self.env['account.journal'].search([
@@ -51,60 +94,69 @@ class AccountJournal(models.Model):
         return journal_ids
 
     def _compute_interval(self):
-        interval_type = self.env['ir.config_parameter'].sudo().get_param('enablebanking.interval_type')
-        interval_number = self.env['ir.config_parameter'].sudo().get_param('enablebanking.interval_number')
+        params = self.env["ir.config_parameter"].sudo()
+        interval_type = params.get_param("enablebanking.interval_type", "days")
+        interval_number = int(params.get_param("enablebanking.interval_number", 1) or 1)
 
-        date_from = date.today() - relativedelta(days=1)
-        date_to = date.today() - relativedelta(days=1)
         current_date = date.today()
+        date_from = current_date - relativedelta(days=1)
+        date_to = current_date - relativedelta(days=1)
 
-        if interval_type == 'minutes':
-            date_from = date.today() - relativedelta(minutes=int(interval_number))
-            date_to = date.today() - relativedelta(minutes=int(interval_number))
-
-        if interval_type == 'hours':
-            date_from = date.today() - relativedelta(hours=int(interval_number))
-            date_to = date.today() - relativedelta(hours=int(interval_number))
-
-        if interval_type == 'days':
-            date_from = date.today() - relativedelta(days=int(interval_number))
-            date_to = date.today() - relativedelta(days=int(interval_number))
-
-        if interval_type == 'weeks':
-            date_from = (current_date - relativedelta(weekday=MO, weeks=int(interval_number)))
-            date_to = (date_from + relativedelta(weekday=SU, days=+6))
-
-        if interval_type == 'months':
-            date_from = current_date - relativedelta(day=1, months=int(interval_number))
+        if interval_type == "minutes":
+            date_from = current_date - relativedelta(minutes=interval_number)
+            date_to = date_from
+        elif interval_type == "hours":
+            date_from = current_date - relativedelta(hours=interval_number)
+            date_to = date_from
+        elif interval_type == "days":
+            date_from = current_date - relativedelta(days=interval_number)
+            date_to = date_from
+        elif interval_type == "weeks":
+            date_from = current_date - relativedelta(weekday=MO, weeks=interval_number)
+            date_to = date_from + relativedelta(weekday=SU, days=+6)
+        elif interval_type == "months":
+            date_from = current_date - relativedelta(day=1, months=interval_number)
             date_to = date_from + relativedelta(months=+1, days=-1)
 
         return date_from, date_to
 
     def _cron_sync_transactions(self):
         for journal in self._valid_journals():
-            bank_statement_id = self.env['account.bank.statement'].search([('journal_id', '=', journal.id)])
+            try:
+                has_statement = bool(
+                    self.env["account.bank.statement"].search_count(
+                        [("journal_id", "=", journal.id)]
+                    )
+                )
+                date_from, date_to = self._compute_interval()
+                if not has_statement:
+                    date_from = journal._compute_starting_fiscal_year_date()
+                    date_to = date.today() - relativedelta(days=1)
 
-            date_from, date_to = self._compute_interval()
-
-            if not bank_statement_id:
-                date_from = self._compute_starting_fiscal_year_date()
-                date_to = date.today() - relativedelta(days=1)
-
-            self.env['enable.banking.transaction.wizard'].create({
-                'journal_id': journal.id,
-                'account_uuid': journal.bank_account_id.account_uuid,
-                'date_from': date_from,
-                'date_to': date_to,
-            }).with_context({'_cron_task': True}).action_sync_transactions()
+                self.env["enable.banking.transaction.wizard"].create(
+                    {
+                        "journal_id": journal.id,
+                        "account_uuid": journal.bank_account_id.account_uuid,
+                        "date_from": date_from,
+                        "date_to": date_to,
+                    }
+                ).with_context({"_cron_task": True}).action_sync_transactions()
+            except Exception as err:  # one journal must not stop the rest
+                _logger.exception(
+                    "Enable Banking sync failed for journal %s", journal.display_name
+                )
+                self.env["enable.banking.transaction.wizard"]._notify_journal(
+                    journal, str(err)
+                )
 
     def _compute_starting_fiscal_year_date(self):
-        fiscalyear_last_month = self.env.user.company.fiscalyear_last_month
-        fiscalyear_last_day = self.env.user.company.fiscalyear_last_day
+        company = self.env.company
+        fiscalyear_last_month = company.fiscalyear_last_month
+        fiscalyear_last_day = company.fiscalyear_last_day
         previous_year = datetime.today().year - 1
-        starting_fiscal_year = date(
-            previous_year, int(fiscalyear_last_month), fiscalyear_last_day
+        return date(
+            previous_year, int(fiscalyear_last_month), int(fiscalyear_last_day)
         ) + relativedelta(days=1)
-        return starting_fiscal_year
 
 
     def action_open_enable_banking_payments(self):
@@ -113,7 +165,7 @@ class AccountJournal(models.Model):
             'name': _('Enable Banking Payments'),
             'type': 'ir.actions.act_window',
             'res_model': 'enable.banking.payment',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('journal_id', '=', self.id)],
             'context': {'default_journal_id': self.id},
         }
@@ -137,143 +189,203 @@ class EnableBankingTransactions(models.TransientModel):
     _name = "enable.banking.transaction.wizard"
     _description = "Enable Banking Transaction Wizard"
 
-    journal_id = fields.Many2one('account.journal', string="Journal")
+    journal_id = fields.Many2one('account.journal', string="Journal", required=True)
     account_uuid = fields.Char(string="Account UUID")
     date_from = fields.Date(string="From", default=fields.Date.today)
     date_to = fields.Date(string="To", default=fields.Date.today)
 
     def _fetch_transactions(self):
-        partner_id = self.journal_id.bank_id.api_contact_integration
-
-        api_url, private_key, application_id, base_headers = partner_id.request_essentials()
-        query = {
-            "date_from": self.date_from,
-            "date_to": self.date_to
-        }
+        partner = self.journal_id._enable_banking_api_partner()
+        api_url, private_key, application_id, base_headers = partner.request_essentials()
+        query = {"date_from": self.date_from, "date_to": self.date_to}
 
         continuation_key = None
         transactions = []
         while True:
-            _logger.error(f"{self.account_uuid=}")
             if continuation_key:
                 query["continuation_key"] = continuation_key
-            account_transaction = requests.get(
+            response = requests.get(
                 f"{api_url}/accounts/{self.account_uuid}/transactions",
                 params=query,
                 headers=base_headers,
+                timeout=60,
             )
-            resp_data = account_transaction.json()
-            if account_transaction.status_code == 200:
-                # _logger.info('Enable Banking Transactions %s', resp_data.get("transactions"))
+            try:
+                resp_data = response.json()
+            except ValueError:
+                err_message = _(
+                    "Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
+                    status=response.status_code,
+                    body=response.text[:500],
+                )
+                self._schedule_activity(err_message)
+                if self.env.context.get("_cron_task"):
+                    break
+                raise ValidationError(err_message)
+
+            if response.status_code == 200:
                 transactions.extend(resp_data.get("transactions", []))
                 continuation_key = resp_data.get("continuation_key")
                 if not continuation_key:
                     _logger.info("No continuation key. All transactions were fetched")
                     break
-                _logger.info(f"Going to fetch more transactions with continuation key {continuation_key}")
+                _logger.info(
+                    "Going to fetch more transactions with continuation key %s",
+                    continuation_key,
+                )
             else:
-                err_message = (f"There is a problem fetching account transaction. "
-                               f"Error response {resp_data.get('code')}: {resp_data.get('message')}")
+                err_message = _(
+                    "There is a problem fetching account transactions. "
+                    "Error response %(code)s: %(message)s",
+                    code=resp_data.get("code"),
+                    message=resp_data.get("message"),
+                )
                 _logger.error(err_message)
                 self._schedule_activity(err_message)
-
-                if self.env.context.get('_cron_task'):
+                if self.env.context.get("_cron_task"):
                     break
-                else:
-                    raise ValidationError(err_message)
+                raise ValidationError(err_message)
 
-        return transactions  # Return the transactions list if needed
+        return transactions
 
     def _schedule_activity(self, err_message):
-        if self.journal_id.notify_user_id:
-            self.env['mail.activity'].create({
-                'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
-                'summary': 'Enable Banking Failed',
-                'user_id': self.journal_id.notify_user_id.id,
-                'note': err_message,
-                'res_model_id': self.env['ir.model'].search([('model', '=', 'account.journal')]).id,
-                'res_id': self.journal_id.id,
-            })
+        self._notify_journal(self.journal_id, err_message)
+
+    @api.model
+    def _notify_journal(self, journal, err_message):
+        if not journal or not journal.notify_user_id:
+            return
+        self.env["mail.activity"].create(
+            {
+                "activity_type_id": self.env.ref("mail.mail_activity_data_todo").id,
+                "summary": _("Enable Banking Failed"),
+                "user_id": journal.notify_user_id.id,
+                "note": err_message,
+                "res_model_id": self.env["ir.model"]._get_id("account.journal"),
+                "res_id": journal.id,
+            }
+        )
 
     def _sieve_out_existing_transactions(self, transactions):
-        bank_statement_id = self.env['account.bank.statement.line']
-        v_transactions = list(
-            filter(
-                lambda trans: not bank_statement_id.search([('payment_ref', '=', trans.get('entry_reference'))]),
-                transactions)
+        """Drop transactions already imported into this journal.
+
+        The dedup key is entry_reference, which action_sync_transactions
+        stores in `ref`. The old code looked it up in `payment_ref` (the
+        remittance text) and wrote the reference to `narration`, which is an
+        Html field in Odoo 18 — so the comparison never matched and every
+        re-run created duplicates.
+        """
+        Line = self.env["account.bank.statement.line"]
+        references = [t.get("entry_reference") for t in transactions if t.get("entry_reference")]
+        if not references:
+            return list(transactions)
+        seen = set(
+            Line.search(
+                [
+                    ("journal_id", "=", self.journal_id.id),
+                    ("ref", "in", references),
+                ]
+            ).mapped("ref")
         )
-        return v_transactions
+        return [t for t in transactions if t.get("entry_reference") not in seen]
+
+    def _statement_name(self, date_name):
+        """Return the next statement name for this journal and period.
+
+        The old code matched the period with a regex against the statement name
+        and then parsed the suffix with int(); a name that did not match the
+        expected shape raised ValueError and aborted the whole sync.
+        """
+        prefix = f"{date_name}/"
+        existing = self.env["account.bank.statement"].search(
+            [("journal_id", "=", self.journal_id.id), ("name", "like", prefix)]
+        )
+        numbers = []
+        for name in existing.mapped("name"):
+            tail = name.rsplit("/", 1)[-1]
+            if tail.isdigit():
+                numbers.append(int(tail))
+        return f"{prefix}{(max(numbers) + 1 if numbers else 1):02d}"
 
     def action_sync_transactions(self):
         date_name = f"{self.date_from} - {self.date_to}"
-        statement_number = '01'
         transactions = self._sieve_out_existing_transactions(
             self.with_context(self.env.context)._fetch_transactions()
         )
 
-        bank_statement_id = self.env['account.bank.statement'].search([
-            ('journal_id', '=', self.journal_id.id)], order='id desc')
-        bank_statement_id = bank_statement_id.filtered(lambda statement: search(date_name, statement.name))
-
-        if bank_statement_id:
-            statement_number = "{:02d}".format(int(bank_statement_id[0].name.split('/')[-1]) + 1)
-
+        statement = self.env["account.bank.statement"]
         if transactions:
-            bank_statement_id = self.env['account.bank.statement'].create({
-                'journal_id': self.journal_id.id,
-                'name': f"{date_name}/{statement_number}"
-            })
+            # account.bank.statement.journal_id is a stored compute derived
+            # from line_ids.journal_id in Odoo 18 — writing it on create is
+            # silently dropped. Create the statement empty and attach the
+            # lines afterwards; the journal then follows from the lines.
+            statement = statement.create({"name": self._statement_name(date_name)})
 
         for transaction in transactions:
             partner_id = False
 
-            bank_statement_line_id = self.env['account.bank.statement.line'].search([
-                ('payment_ref', '=', transaction.get('entry_reference'))
-            ])
+            if transaction.get("creditor"):
+                partner_id = self._sync_partner(transaction["creditor"]["name"]).id
 
-            if not bank_statement_line_id:
-                if transaction.get('creditor'):
-                    partner_id = self._sync_partner(transaction.get('creditor')['name']).id
-                if transaction.get('credit_debit_indicator') == 'CRDT':
-                    amount = float(transaction.get('transaction_amount')['amount'])
-                else:
-                    amount = -float(transaction.get('transaction_amount')['amount'])
+            if transaction.get("credit_debit_indicator") == "CRDT":
+                amount = float(transaction["transaction_amount"]["amount"])
+            else:
+                amount = -float(transaction["transaction_amount"]["amount"])
 
-                currency_id = self.env['res.currency'].search([
-                    ('name', '=', transaction.get('transaction_amount')['currency'])])
-                if currency_id != self.journal_id.currency_id:
-                    err_message = (f"The Bank Account {self.journal_id.bank_account_id.acc_number} has transaction "
-                                   f"with a different currency ({currency_id.name}) to the journal "
-                                   f"({self.journal_id.currency_id.name}). They need to be the same.")
-                    self._schedule_activity(err_message)
-                    raise UserError(_(err_message))
-                
+            # Compare currency NAMES, not recordsets: an inactive currency is
+            # not returned by search(), and an empty recordset compares equal
+            # to another empty recordset — which silently accepted EUR into a
+            # SEK journal.
+            trans_currency_name = transaction["transaction_amount"]["currency"]
+            journal_currency = (
+                self.journal_id.currency_id
+                or self.journal_id.company_id.currency_id
+            )
+            if (
+                journal_currency
+                and trans_currency_name
+                and trans_currency_name != journal_currency.name
+            ):
+                err_message = _(
+                    "The bank account %(account)s has a transaction in %(trans_cur)s "
+                    "but the journal is in %(journal_cur)s. They need to be the same.",
+                    account=self.journal_id.bank_account_id.acc_number,
+                    trans_cur=trans_currency_name,
+                    journal_cur=journal_currency.name,
+                )
+                self._schedule_activity(err_message)
+                raise UserError(err_message)
 
-                remittance = transaction.get('remittance_information', [])
-                raw = remittance[-1] if remittance else None
-                remittance = re.sub('<.*?>', '', raw, flags=re.DOTALL).strip() if raw else False
+            remittance = transaction.get("remittance_information", [])
+            raw = remittance[-1] if remittance else None
+            remittance = (
+                re.sub("<.*?>", "", raw, flags=re.DOTALL).strip() if raw else False
+            )
 
-
-                self.env['account.bank.statement.line'].create({
-                    'date': transaction.get('transaction_date') or transaction.get('booking_date'),
-                    'invoice_date': transaction.get('booking_date'),
-                    'amount': amount,
-                    'narration': transaction.get('entry_reference'),
-                    'transaction_type': transaction.get('credit_debit_indicator'),
-                    'ref': transaction.get('reference_number'),
-                    'partner_id': partner_id,
-                    'payment_ref': remittance ,
-                    'statement_id': bank_statement_id.id,
-                })
+            self.env["account.bank.statement.line"].create(
+                {
+                    "date": transaction.get("transaction_date")
+                    or transaction.get("booking_date"),
+                    "invoice_date": transaction.get("booking_date"),
+                    "amount": amount,
+                    "narration": transaction.get("reference_number") or False,
+                    "transaction_type": transaction.get("credit_debit_indicator"),
+                    "ref": transaction.get("entry_reference"),
+                    "partner_id": partner_id,
+                    "payment_ref": remittance,
+                    "journal_id": self.journal_id.id,
+                    "statement_id": statement.id,
+                }
+            )
 
     def _sync_partner(self, partner_name):
-        partner_name = re.sub(r'\s+', ' ', partner_name)
-        partner_id = self.env['res.partner'].search([('name', '=', partner_name)], limit=1)
-        if not partner_id:
-            partner_id = self.env['res.partner'].create({
-                'name': partner_name
-            })
-        return partner_id
+        partner_name = re.sub(r"\s+", " ", partner_name or "").strip()
+        if not partner_name:
+            return self.env["res.partner"]
+        partner = self.env["res.partner"].search([("name", "=", partner_name)], limit=1)
+        if not partner:
+            partner = self.env["res.partner"].create({"name": partner_name})
+        return partner
 
 
 class EnableBanking(models.TransientModel):
@@ -290,71 +402,98 @@ class EnableBanking(models.TransientModel):
     def sync_accounts(self):
         if not self.bank_id:
             raise ValidationError(_("Select a Bank!"))
-        auth_data = self._create_session()
-        return auth_data
-
+        return self._create_session()
 
     def _create_session(self):
-        _logger.critical("create session")
-        # `bank_id` here is the wizard's own res.bank field, not the journal's
-        # related one (removed in 20.0) — no version split applies.
-        partner_id = self.bank_id.api_contact_integration
-        api_url, private_key, application_id, base_headers = partner_id.request_essentials()
-        session = requests.post(f"{api_url}/sessions", json={"code": self.code}, headers=base_headers)
-        session_resp = session.json()
-        if session.status_code == 200:
-            self._sync_bank_accounts(session_resp.get('accounts'))
+        partner = self.bank_id._enable_banking_api_partner()
+        api_url, private_key, application_id, base_headers = partner.request_essentials()
+        response = requests.post(
+            f"{api_url}/sessions",
+            json={"code": self.code},
+            headers=base_headers,
+            timeout=30,
+        )
+        try:
+            session_resp = response.json()
+        except ValueError:
+            raise ValidationError(
+                _(
+                    "Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
+                    status=response.status_code,
+                    body=response.text[:500],
+                )
+            )
+        if response.status_code == 200:
+            self._sync_bank_accounts(session_resp.get("accounts") or [])
             return {
-            'name': _('Return To Bank Account'),
-            'res_model': 'res.partner.bank',
-            'view_mode': 'list,form',
-            'target': 'current',
-            'type': 'ir.actions.act_window',
+                "name": _("Return To Bank Account"),
+                "res_model": "res.partner.bank",
+                "view_mode": "list,form",
+                "target": "current",
+                "type": "ir.actions.act_window",
             }
-        else:
-            _logger.error(f"Error response {session_resp.get('code')}: {session_resp.get('message')}")
-            raise ValidationError("There is a problem creating session.")
+        _logger.error(
+            "Error response %s: %s", session_resp.get("code"), session_resp.get("message")
+        )
+        raise ValidationError(
+            _(
+                "There is a problem creating session: %(code)s %(message)s",
+                code=session_resp.get("code"),
+                message=session_resp.get("message"),
+            )
+        )
 
     def _sync_bank_accounts(self, accounts):
-        valid_bank_accounts = list(filter(lambda x: x.get('account_id')['iban'], accounts))
+        synced = self.env["res.partner.bank"]
+        valid_bank_accounts = [
+            account for account in accounts if account.get("account_id", {}).get("iban")
+        ]
         for account in valid_bank_accounts:
-            partner_bank_id = self.env['res.partner.bank'].search([
-                ('acc_number', '=', account.get('account_id')['iban'])
-            ], limit=1)
-            if partner_bank_id:
-                partner_bank_id.write({
-                    'acc_number': account.get('account_id')['iban'],
-                    'bank_id': self.bank_id.id,
-                    'account_uuid': account.get('uid')
-                })
+            iban = account["account_id"]["iban"]
+            partner_bank = self.env["res.partner.bank"].search(
+                [("acc_number", "=", iban)], limit=1
+            )
+            values = {
+                "acc_number": iban,
+                "bank_id": self.bank_id.id,
+                "account_uuid": account.get("uid"),
+            }
+            if partner_bank:
+                partner_bank.write(values)
             else:
-                partner_bank_id = self.env['res.partner.bank'].create({
-                    'partner_id': self.env.company.id,
-                    #'partner_id': self._sync_partner(account.get('name')).id,
-                    'acc_number': account.get('account_id')['iban'],
-                    'bank_id': self.bank_id.id,
-                    'account_uuid': account.get('uid')
-                })
-            # self._sync_account_journal(partner_bank_id)
+                # The account belongs to the API partner (the company), not to
+                # the company record itself — res.company is not a res.partner.
+                values["partner_id"] = self.bank_id._enable_banking_api_partner().id
+                partner_bank = self.env["res.partner.bank"].create(values)
+            synced |= partner_bank
+        self._sync_account_journals(synced)
+
+    def _sync_account_journals(self, accounts):
+        """Give every synced account a bank journal, with unique codes."""
+        codes = accounts._journal_code_for_batch(accounts)
+        Journal = self.env["account.journal"]
+        for account in accounts:
+            if Journal.search_count([("bank_account_id", "=", account.id)]):
+                continue
+            Journal.create(
+                {
+                    "name": account.acc_number or codes[account.id],
+                    "code": codes[account.id],
+                    "type": "bank",
+                    "bank_account_id": account.id,
+                    "currency_id": account.currency_id.id
+                    or self.env.company.currency_id.id,
+                }
+            )
 
     def _sync_account_journal(self, account):
-        journal_id = self.env['account.journal'].search([
-            ('code', '=', account.acc_number[:5])
-        ], limit=1)
-        if not journal_id:
-            self.env['account.journal'].create({
-                'name': account.acc_number[:5],
-                'code': account.acc_number[:5],
-                'type': 'bank',
-                'bank_account_id': account.id,
-                'currency_id': account.currency_id.id
-            })
+        """Create a journal for a synced bank account, if there is none."""
+        journal = self.env["account.journal"].search(
+            [("bank_account_id", "=", account.id)], limit=1
+        )
+        if not journal:
+            return account.action_create_account_journal()
+        return False
 
     def _sync_partner(self, partner_name):
-        partner_name = re.sub(r'\s+', ' ', partner_name)
-        partner_id = self.env['res.partner'].search([('name', '=', partner_name)], limit=1)
-        if not partner_id:
-            partner_id = self.env['res.partner'].create({
-                'name': partner_name
-            })
-        return partner_id
+        return self.env["enable.banking.transaction.wizard"]._sync_partner(partner_name)

@@ -5,21 +5,30 @@
             <field name="model">res.partner</field>
             <field name="inherit_id" ref="base.view_partner_form"/>
             <field name="arch" type="xml">
-                
-                <field name="category_id" position="after">
+                <!-- Anchored on the VAT field inside the "Sales & Purchase"
+                     group. The previous anchor (category_id) sits in the
+                     company/individual switch area and is what broke the view
+                     the first time it was enabled. -->
+                <field name="vat" position="after">
                     <field name="is_enable_banking_api"/>
                 </field>
 
                 <xpath expr="//notebook" position="inside">
-                    <page string="Enable Banking" name="enable_baking_settings" invisible="not is_enable_banking_api">
+                    <page string="Enable Banking"
+                          name="enable_banking_settings"
+                          invisible="not is_enable_banking_api">
                         <group>
-                            <group>
-                                <field name="enable_banking_api_url"/>
+                            <group string="API Credentials">
+                                <field name="enable_banking_api_url"
+                                       placeholder="https://api.enablebanking.com"/>
                                 <field name="enable_banking_application_id"/>
-                                <field name="enable_banking_redirect_url"/>
-                                <field name="enable_banking_private_key" 
-                                    widget="binary" 
-                                    filename="enable_banking_private_key_filename"/>
+                                <field name="enable_banking_redirect_url"
+                                       placeholder="Falls back to the URL registered on the application"/>
+                            </group>
+                            <group string="Private Key">
+                                <field name="enable_banking_private_key"
+                                       widget="binary"
+                                       filename="enable_banking_private_key_filename"/>
                                 <field name="enable_banking_private_key_filename" invisible="1"/>
                             </group>
                         </group>

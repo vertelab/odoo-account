@@ -16,7 +16,7 @@ class EnableBankingPayment(models.Model):
     _name = "enable.banking.payment"
     _description = "Enable Banking Payment"
     _order = "create_date desc"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "enable.banking.api.mixin"]
 
     name = fields.Char(
         string="Reference",
@@ -98,6 +98,11 @@ class EnableBankingPayment(models.Model):
         help="The bank/ASPSP identifier for payment routing.",
     )
 
+    def _enable_banking_api_partner(self):
+        """The payment asks its journal, which asks the bank account."""
+        self.ensure_one()
+        return self.journal_id._enable_banking_api_partner()
+
     @api.depends("journal_id", "create_date")
     def _compute_name(self):
         for rec in self:
@@ -113,10 +118,7 @@ class EnableBankingPayment(models.Model):
         if self.state != "draft":
             raise UserError(_("Payment can only be sent when in draft state."))
 
-        partner_id = self.journal_id.bank_id.api_contact_integration
-        if not partner_id:
-            raise UserError(_("No API contact configured for bank %s.", self.journal_id.bank_id.name))
-
+        partner_id = self.journal_id._enable_banking_api_partner()
         api_url, private_key, application_id, base_headers = partner_id.request_essentials()
 
         # Build payment request
@@ -191,7 +193,7 @@ class EnableBankingPayment(models.Model):
         if not self.enable_banking_payment_id:
             raise UserError(_("No Enable Banking payment ID available."))
 
-        partner_id = self.journal_id.bank_id.api_contact_integration
+        partner_id = self.journal_id._enable_banking_api_partner()
         api_url, private_key, application_id, base_headers = partner_id.request_essentials()
 
         try:
@@ -244,7 +246,7 @@ class EnableBankingPayment(models.Model):
             raise UserError(_("Cannot cancel a payment that is already %s.", self.state))
 
         if self.enable_banking_payment_id:
-            partner_id = self.journal_id.bank_id.api_contact_integration
+            partner_id = self.journal_id._enable_banking_api_partner()
             api_url, private_key, application_id, base_headers = partner_id.request_essentials()
 
             try:

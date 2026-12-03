@@ -4,23 +4,22 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 16.0-20240225\n"
+"Project-Id-Version: Odoo Server 18.0-20260815\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-02-27 06:16+0000\n"
-"PO-Revision-Date: 2024-03-04 15:42+0100\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: sv\n"
+"POT-Creation-Date: 2026-12-03 15:30+0000\n"
+"PO-Revision-Date: 2026-12-03 15:30+0000\n"
+"Last-Translator: Vertel Sverige AB\n"
+"Language-Team: Vertel Sverige AB\n"
+"Language: sv_SE\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: \n"
-"X-Generator: Poedit 3.0.1\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: account_enablebanking
-#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_view_form
-msgid "<span class=\"o_form_label\">Schedule Interval</span>"
-msgstr "<span class=\"o_form_label\">Intervall för schemaläggning</span>"
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.account_journal_dashboard_kanban_view_inherit
+msgid "<span role=\"separator\">Reconciliation</span>"
+msgstr "<span role=\"separator\">Avstämning</span>"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_bank__api_contact_integration
@@ -28,10 +27,41 @@ msgid "API Contact Integration"
 msgstr "Integration av API-kontakter"
 
 #. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_form_view_inherit
+msgid "API Credentials"
+msgstr "API-uppgifter"
+
+#. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_payment_form
+msgid "API Details"
+msgstr "API-detaljer"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__response_data
+msgid "API Response"
+msgstr "API-svar"
+
+#. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_api_url
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_api_url
 msgid "API URL"
 msgstr "API URL"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "API error: %s"
+msgstr "API-fel: %s"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__aspsp_id
+msgid "ASPSP ID"
+msgstr "ASPSP-ID"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__accepted
+msgid "Accepted"
+msgstr "Accepterad"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_account_setup_bank_manual_config__account_uuid
@@ -41,15 +71,49 @@ msgid "Account UUID"
 msgstr "Konto UUID"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_needaction
+msgid "Action Needed"
+msgstr "Åtgärd krävs"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__amount
+msgid "Amount"
+msgstr "Belopp"
+
+#. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_application_id
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_application_id
 msgid "Application ID"
 msgstr "Applikations-ID"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_attachment_count
+msgid "Attachment Count"
+msgstr "Antal bilagor"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_bank.p.py:0
+#: code:addons/account_enablebanking/models/res_bank.py:0
+msgid "Authorization failed."
+msgstr "Auktoriseringen misslyckades."
+
+#. module: account_enablebanking
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.res_bank_form_view_inherit
 msgid "Authorize Bank"
 msgstr "Godkänna bank"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__authorized
+msgid "Authorized"
+msgstr "Auktoriserad"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid "Balances fetched — see the server log for details."
+msgstr "Saldon hämtade — se serverloggen för detaljer."
 
 #. module: account_enablebanking
 #: model:ir.model,name:account_enablebanking.model_res_bank
@@ -63,9 +127,31 @@ msgid "Bank Accounts"
 msgstr "Bankkonton"
 
 #. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_payment_form
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_transaction_wizard_form
 msgid "Cancel"
 msgstr "Avbryt"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__cancelled
+msgid "Cancelled"
+msgstr "Avbruten"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Cannot cancel a payment that is already %s."
+msgstr "Kan inte avbryta en betalning som redan är %s."
+
+#. module: account_enablebanking
+#: model:ir.actions.server,name:account_enablebanking.enable_banking_payment_status_check_ir_actions_server
+msgid "Check Enable Banking Payment Status"
+msgstr "Kontrollera Enable Banking-betalningsstatus"
+
+#. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_payment_form
+msgid "Check Status"
+msgstr "Kontrollera status"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__code
@@ -73,14 +159,33 @@ msgid "Code"
 msgstr "Kod"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__company_id
+msgid "Company"
+msgstr "Företag"
+
+#. module: account_enablebanking
 #: model:ir.model,name:account_enablebanking.model_res_config_settings
 msgid "Config Settings"
 msgstr "Konfigurationsinställningar"
 
 #. module: account_enablebanking
-#: model:ir.model,name:account_enablebanking.model_res_partner
-msgid "Contact"
-msgstr "Kontakt"
+#: model:ir.model.fields,help:account_enablebanking.field_res_bank__api_contact_integration
+msgid "Contact holding the Enable Banking credentials used for this bank."
+msgstr "Kontakt som innehar Enable Banking-uppgifterna för denna bank."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_bank.p.py:0
+#: code:addons/account_enablebanking/models/res_bank.py:0
+msgid "Could not build a unique journal code for %s."
+msgstr "Kunde inte skapa en unik journalkod för %s."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid "Could not fetch balances: %(status)s %(body)s"
+msgstr "Kunde inte hämta saldon: %(status)s %(body)s"
 
 #. module: account_enablebanking
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_bank_form_view_inherit
@@ -88,16 +193,38 @@ msgid "Create Journal"
 msgstr "Skapa verifikat"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__create_uid
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__create_uid
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__create_uid
 msgid "Created by"
 msgstr "Skapad av"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__create_date
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__create_date
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__create_date
 msgid "Created on"
 msgstr "Skapad på"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__creditor_bic
+msgid "Creditor BIC"
+msgstr "Betalningsmottagarens BIC"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__creditor_iban
+msgid "Creditor IBAN"
+msgstr "Betalningsmottagarens IBAN"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__creditor_name
+msgid "Creditor Name"
+msgstr "Betalningsmottagarens namn"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__currency_id
+msgid "Currency"
+msgstr "Valuta"
 
 #. module: account_enablebanking
 #: model:ir.model.fields.selection,name:account_enablebanking.selection__res_config_settings__interval_type__days
@@ -105,24 +232,89 @@ msgid "Days"
 msgstr "Dagar"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__display_name
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__display_name
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__display_name
 msgid "Display Name"
 msgstr "Visningsnamn"
 
 #. module: account_enablebanking
-#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_view_form
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__draft
+msgid "Draft"
+msgstr "Utkast"
+
+#. module: account_enablebanking
+#: model:ir.model,name:account_enablebanking.model_res_partner
+msgid "Edi Envelope"
+msgstr "EDI-kuvert"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+#: code:addons/account_enablebanking/models/res_bank.p.py:0
+#: code:addons/account_enablebanking/models/res_bank.py:0
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_enabelbanking_view_form
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_form_view_inherit
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.view_account_journal_form
 msgid "Enable Banking"
 msgstr "Aktivera bankverksamhet"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_account_setup_bank_manual_config__enable_banking_api_partner_id
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_bank__enable_banking_api_partner_id
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_partner_bank__enable_banking_api_partner_id
+msgid "Enable Banking API Account"
+msgstr "Enable Banking API-konto"
+
+#. module: account_enablebanking
+#: model:ir.model,name:account_enablebanking.model_enable_banking_api_mixin
+msgid "Enable Banking API Credentials Resolution"
+msgstr "Uppslagning av Enable Banking API-uppgifter"
+
+#. module: account_enablebanking
 #. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Enable Banking API error: %s"
+msgstr "Enable Banking API-fel: %s"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
 #: code:addons/account_enablebanking/models/account_journal.py:0
-#, python-format
+msgid "Enable Banking Failed"
+msgstr "Enable Banking misslyckades"
+
+#. module: account_enablebanking
+#: model:ir.model,name:account_enablebanking.model_enable_banking_payment
+msgid "Enable Banking Payment"
+msgstr "Enable Banking-betalning"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__enable_banking_payment_id
+msgid "Enable Banking Payment ID"
+msgstr "Enable Banking-betalnings-ID"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+#: model:ir.actions.act_window,name:account_enablebanking.action_enable_banking_payment
+#: model:ir.ui.menu,name:account_enablebanking.menu_enable_banking_payment
+msgid "Enable Banking Payments"
+msgstr "Enable Banking-betalningar"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
 msgid "Enable Banking Transaction"
 msgstr "Aktivera banktransaktion"
+
+#. module: account_enablebanking
+#: model:ir.model,name:account_enablebanking.model_enable_banking_transaction_wizard
+msgid "Enable Banking Transaction Wizard"
+msgstr "aktivera.bank.transaktion.guiden"
 
 #. module: account_enablebanking
 #: model:ir.model,name:account_enablebanking.model_enable_banking_wizard
@@ -130,10 +322,64 @@ msgid "Enable Banking Wizard"
 msgstr "Aktivera guiden för bankärenden"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_account_setup_bank_manual_config__account_uuid
+#: model:ir.model.fields,help:account_enablebanking.field_res_partner_bank__account_uuid
+msgid "Enable Banking account identifier, filled in by Sync Accounts."
+msgstr "Enable Banking-kontoidentifierare, fylls i av Synkronisera konton."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid "Enable Banking error %s"
+msgstr "Enable Banking-fel %s"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid "Enable Banking returned a non-JSON answer (%(status)s): %(body)s"
+msgstr ""
+"Enable Banking returnerade ett svar som inte är JSON (%(status)s): %(body)s"
+
+#. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__is_enable_banking_api
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_users__is_enable_banking_api
 msgid "Enable Enablebanking API"
 msgstr "Aktivera Enablebanking API"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__error_message
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_payment_form
+msgid "Error"
+msgstr "Fel"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Failed to check payment status: %s"
+msgstr "Kunde inte kontrollera betalningsstatus: %s"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Failed to send payment: %s"
+msgstr "Kunde inte skicka betalning: %s"
+
+#. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_form_view_inherit
+msgid "Falls back to the URL registered on the application"
+msgstr "Fallback till den URL som är registrerad på applikationen"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_follower_ids
+msgid "Followers"
+msgstr "Följare"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Följare (partner)"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__date_from
@@ -147,51 +393,86 @@ msgid "Gatekeeper"
 msgstr "Grindvakt"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__has_message
+msgid "Has Message"
+msgstr "Har meddelande"
+
+#. module: account_enablebanking
 #: model:ir.model.fields.selection,name:account_enablebanking.selection__res_config_settings__interval_type__hours
 msgid "Hours"
 msgstr "Timmar"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__id
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__id
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__id
 msgid "ID"
 msgstr "ID"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Om ikryssad kräver nya meddelanden din uppmärksamhet."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__message_has_error
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Om ikryssad har vissa meddelanden leveransfel."
+
+#. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_config_settings__interval_number
-#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_enabelbanking_view_form
 msgid "Interval Number"
 msgstr "Intervallnummer"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_config_settings__interval_type
-#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_view_form
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_enabelbanking_view_form
 msgid "Interval Type"
 msgstr "Typ av intervall"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_is_follower
+msgid "Is Follower"
+msgstr "Är följare"
+
+#. module: account_enablebanking
 #: model:ir.model,name:account_enablebanking.model_account_journal
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__journal_id
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__journal_id
 msgid "Journal"
 msgstr "Journal"
 
 #. module: account_enablebanking
-#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard____last_update
-#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard____last_update
-msgid "Last Modified on"
-msgstr "Senast ändrad den"
-
-#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__write_uid
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__write_uid
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Senast uppdaterad av"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__write_date
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__write_date
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__write_date
 msgid "Last Updated on"
 msgstr "Senast uppdaterad den"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_account_setup_bank_manual_config__enable_banking_api_partner_id
+#: model:ir.model.fields,help:account_enablebanking.field_res_partner_bank__enable_banking_api_partner_id
+msgid "Leave empty to inherit from the bank, then from the company."
+msgstr "Lämna tomt för att ärva från banken och sedan från företaget."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_has_error
+msgid "Message Delivery error"
+msgstr "Leveransfel för meddelande"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_ids
+msgid "Messages"
+msgstr "Meddelanden"
 
 #. module: account_enablebanking
 #: model:ir.model.fields.selection,name:account_enablebanking.selection__res_config_settings__interval_type__minutes
@@ -204,30 +485,189 @@ msgid "Months"
 msgstr "Månader"
 
 #. module: account_enablebanking
-#: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_private_key
-#: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_private_key
+#: model:ir.model.fields,help:account_enablebanking.field_res_partner__enable_banking_redirect_url
+#: model:ir.model.fields,help:account_enablebanking.field_res_users__enable_banking_redirect_url
+msgid ""
+"Must be one of the redirect URLs registered on the Enable Banking "
+"application. Leave empty to use the first one returned by the API."
+msgstr ""
+"Måste vara en av de omdirigerings-URL:er som är registrerade på Enable "
+"Banking-applikationen. Lämna tomt för att använda den första som API:et "
+"returnerar."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid "New Payment"
+msgstr "Ny betalning"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_mixin.py:0
+msgid ""
+"No Enable Banking API account found. Open a contact, tick 'Enable "
+"Enablebanking API' and fill in API URL, Application ID, Redirect URL and the"
+" private key (.pem)."
+msgstr ""
+"Inget Enable Banking API-konto hittades. Öppna en kontakt, kryssa i "
+"'Aktivera Enable Banking API' och fyll i API-URL, Applikations-ID, "
+"Omdirigerings-URL och den privata nyckeln (.pem)."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid "No Enable Banking account linked to %s."
+msgstr "Inget Enable Banking-konto kopplat till %s."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "No Enable Banking payment ID available."
+msgstr "Inget Enable Banking-betalnings-ID tillgängligt."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid ""
+"No redirect URL registered on the Enable Banking application. Set 'Redirect "
+"URL' on %s."
+msgstr ""
+"Ingen omdirigerings-URL registrerad på Enable Banking-applikationen. Ange "
+"'Omdirigerings-URL' på %s."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Antal åtgärder"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__payment_count
+msgid "Number of Payments"
+msgstr "Antal betalningar"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_has_error_counter
+msgid "Number of errors"
+msgstr "Antal fel"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Antal meddelanden som kräver åtgärd"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Antal meddelanden med leveransfel"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__payment_order_id
+msgid "Payment Order"
+msgstr "Betalningsorder"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Payment accepted by bank."
+msgstr "Betalningen accepterades av banken."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Payment can only be sent when in draft state."
+msgstr "Betalningen kan bara skickas i utkaststatus."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_payment.py:0
+msgid "Payment rejected: %s"
+msgstr "Betalningen avvisades: %s"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__pending_authorization
+msgid "Pending Authorization"
+msgstr "Väntar på auktorisering"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid "Please upload a private key (.pem) file."
+msgstr "Ladda upp en privat nyckel (.pem)."
+
+#. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_form_view_inherit
 msgid "Private Key"
 msgstr "Privat nyckel"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_private_key
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_private_key
+msgid "Private Key (.pem)"
+msgstr "Privat nyckel"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_private_key_filename
+#: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_private_key_filename
+msgid "Private Key Filename"
+msgstr "Filnamn för privat nyckel"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__rating_ids
+msgid "Ratings"
+msgstr "Betyg"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__redirect_url
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_partner__enable_banking_redirect_url
 #: model:ir.model.fields,field_description:account_enablebanking.field_res_users__enable_banking_redirect_url
 msgid "Redirect URL"
 msgstr "Omdirigera URL"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__name
+msgid "Reference"
+msgstr "Referens"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__rejected
+msgid "Rejected"
+msgstr "Avvisad"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__remittance_info
+msgid "Remittance Information"
+msgstr "Betalningsreferens"
+
+#. module: account_enablebanking
 #. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
 #: code:addons/account_enablebanking/models/account_journal.py:0
-#, python-format
 msgid "Return To Bank Account"
 msgstr "Återgå till bankkonto"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Leveransfel för SMS"
+
+#. module: account_enablebanking
 #. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
 #: code:addons/account_enablebanking/models/account_journal.py:0
-#, python-format
 msgid "Select a Bank!"
 msgstr "Välj en bank!"
+
+#. module: account_enablebanking
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_payment_form
+msgid "Send to Bank"
+msgstr "Skicka till bank"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__sent_date
+msgid "Sent Date"
+msgstr "Skickat datum"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_wizard__session_id
@@ -235,11 +675,53 @@ msgid "Session ID"
 msgstr "Sessions-ID"
 
 #. module: account_enablebanking
-#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_config_settings_view_form
-msgid "Set internal number and type for enable banking to sync transactions"
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_bank.p.py:0
+#: code:addons/account_enablebanking/models/res_bank.py:0
+msgid "Set a country for the bank"
+msgstr "Ange ett land för banken"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid ""
+"Set a country on the bank %s — Enable Banking needs it to pick the ASPSP."
 msgstr ""
-"Ange internt nummer och typ för att banken ska kunna synkronisera "
-"transaktioner"
+"Ange ett land på banken %s — Enable Banking behöver det för att välja ASPSP."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid "Set the Enable Banking API URL on %s."
+msgstr "Ange Enable Banking API-URL på %s."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/res_partner.py:0
+msgid "Set the Enable Banking Application ID on %s."
+msgstr "Ange Enable Banking Applikations-ID på %s."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/enable_banking_mixin.py:0
+msgid ""
+"Several partners are flagged as Enable Banking API accounts (%(names)s). Set"
+" 'API Contact Integration' on the bank, or 'Enable Banking API Account' on "
+"the bank account, to pick one."
+msgstr ""
+"Flera partner är markerade som Enable Banking API-konton (%(names)s). Ange "
+"'API-kontakt' på banken, eller 'Enable Banking API-konto' på bankkontot, för"
+" att välja ett."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__state
+msgid "Status"
+msgstr "Status"
+
+#. module: account_enablebanking
+#: model:ir.model.fields.selection,name:account_enablebanking.selection__enable_banking_payment__state__submitted
+msgid "Submitted"
+msgstr "Inskickad"
 
 #. module: account_enablebanking
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_wizard_form
@@ -253,7 +735,6 @@ msgstr "Synkronisera balanser"
 
 #. module: account_enablebanking
 #: model:ir.actions.server,name:account_enablebanking.enable_banking_transaction_sync_ir_actions_server
-#: model:ir.cron,cron_name:account_enablebanking.enable_banking_transaction_sync
 msgid "Sync Enable Banking Transactions"
 msgstr "Synkronisera aktivera banktransaktioner"
 
@@ -262,6 +743,71 @@ msgstr "Synkronisera aktivera banktransaktioner"
 #: model_terms:ir.ui.view,arch_db:account_enablebanking.view_enable_banking_transaction_wizard_form
 msgid "Sync Transactions"
 msgstr "Synkronisera transaktioner"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__payment_order_id
+msgid "The Odoo payment order this payment was created from."
+msgstr "Den Odoo-betalningsorder som betalningen skapades från."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__redirect_url
+msgid "The URL where the user must be redirected to authorize the payment."
+msgstr ""
+"Den URL dit användaren ska omdirigeras för att auktorisera betalningen."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid ""
+"The bank account %(account)s has a transaction in %(trans_cur)s but the "
+"journal is in %(journal_cur)s. They need to be the same."
+msgstr ""
+"Bankkontot %(account)s har en transaktion i %(trans_cur)s men journalen är i"
+" %(journal_cur)s. De måste vara samma."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__aspsp_id
+msgid "The bank/ASPSP identifier for payment routing."
+msgstr "Bankens/ASPSP:ns identifierare för betalningsrouting."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__currency_id
+msgid "The currency used to enter statement"
+msgstr "Valutan som används för att registrera kontoutdraget"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid ""
+"The journal %(journal)s has no bank account linked to Enable Banking. Run "
+"Sync Accounts on the bank first, then link the account to the journal."
+msgstr ""
+"Journalen %(journal)s har inget bankkonto kopplat till Enable Banking. Kör "
+"Synkronisera konton på banken först och koppla sedan kontot till journalen."
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__enable_banking_payment_id
+msgid "The payment ID assigned by Enable Banking API."
+msgstr "Det betalnings-ID som Enable Banking API tilldelat."
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid "There is a problem creating session: %(code)s %(message)s"
+msgstr "Det gick inte att skapa session: %(code)s %(message)s"
+
+#. module: account_enablebanking
+#. odoo-python
+#: code:addons/account_enablebanking/models/account_journal.p.py:0
+#: code:addons/account_enablebanking/models/account_journal.py:0
+msgid ""
+"There is a problem fetching account transactions. Error response %(code)s: "
+"%(message)s"
+msgstr ""
+"Det gick inte att hämta kontotransaktioner. Felsvar %(code)s: %(message)s"
 
 #. module: account_enablebanking
 #: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_transaction_wizard__date_to
@@ -281,11 +827,21 @@ msgid "User to notify when transaction sync fails"
 msgstr "Användare ska meddelas när transaktionssynkronisering misslyckas"
 
 #. module: account_enablebanking
+#: model:ir.model.fields,field_description:account_enablebanking.field_enable_banking_payment__website_message_ids
+msgid "Website Messages"
+msgstr "Webbplatsmeddelanden"
+
+#. module: account_enablebanking
+#: model:ir.model.fields,help:account_enablebanking.field_enable_banking_payment__website_message_ids
+msgid "Website communication history"
+msgstr "Kommunikationshistorik på webbplatsen"
+
+#. module: account_enablebanking
 #: model:ir.model.fields.selection,name:account_enablebanking.selection__res_config_settings__interval_type__weeks
 msgid "Weeks"
 msgstr "Veckor"
 
 #. module: account_enablebanking
-#: model:ir.model,name:account_enablebanking.model_enable_banking_transaction_wizard
-msgid "enable.banking.transaction.wizard"
-msgstr "aktivera.bank.transaktion.guiden"
+#: model_terms:ir.ui.view,arch_db:account_enablebanking.res_partner_form_view_inherit
+msgid "https://api.enablebanking.com"
+msgstr "https://api.enablebanking.com"

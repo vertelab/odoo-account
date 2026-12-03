@@ -1,21 +1,27 @@
 <odoo>
     <data>
-        <!-- NOTE: Form view extension disabled due to pre-existing skatteverket_partner_id field error in base view.
-             The notify_user_id field is still available on account.journal model and can be set via debug mode or other views. -->
-        <!--
+        <!-- Enable Banking settings on the journal form.
+
+             This block was commented out in c4cdd78c with the note "base view
+             has broken skatteverket_partner_id field". That field does not
+             exist in account's own journal view in 18.0 — the anchor was
+             simply wrong, and the working anchor is the Advanced Settings
+             page's first group. -->
         <record id="view_account_journal_form" model="ir.ui.view">
             <field name="name">account.journal.form.inherit</field>
             <field name="model">account.journal</field>
             <field name="inherit_id" ref="account.view_account_journal_form"/>
             <field name="arch" type="xml">
                 <xpath expr="//page[@name='advanced_settings']//group[1]" position="after">
-                    <group string="Enable Banking">
-                        <field name="notify_user_id" string="Gatekeeper" help="User to notify when transaction sync fails"/>
+                    <group string="Enable Banking" name="enable_banking_settings"
+                           invisible="type != 'bank'">
+                        <field name="notify_user_id"
+                               string="Gatekeeper"
+                               help="User to notify when transaction sync fails"/>
                     </group>
                 </xpath>
             </field>
         </record>
-        -->
 
         <record id="account_journal_dashboard_kanban_view_inherit" model="ir.ui.view">
             <field name="name">account.journal.dashboard.kanban.inherit</field>
