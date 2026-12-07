@@ -105,8 +105,14 @@ class OpenItemsReportCurrency(models.AbstractModel):
             # line was worth when it was issued (amount_residual is the
             # company-currency residual at the transaction rate).
             line["currency_original"] = currency.name
+            # The value the line had when it was issued, in the transaction
+            # currency: the still-open foreign amount plus what has already
+            # been settled. ``amount_currency`` is the original foreign
+            # amount of the line, so it is the figure to show beside the
+            # currency code -- not the SEK residual, which would put a SEK
+            # number under a foreign currency label.
             line["booked_value"] = self._fr_round(
-                line.get("amount_residual") or 0.0
+                line.get("amount_currency") or 0.0
             )
         else:
             remaining = line.get("amount_residual") or 0.0
@@ -114,8 +120,13 @@ class OpenItemsReportCurrency(models.AbstractModel):
             line["booked_value"] = False
 
         line["remaining_amount"] = self._fr_round(remaining)
+        # Remaining minus Original: a gain (the receivable is worth more in
+        # SEK than it was booked at) comes out positive, which is what a
+        # reader expects from a "currency difference" column. The ledger
+        # books the same direction -- a gain on a receivable is a credit to
+        # 3960.
         line["currency_difference"] = self._fr_round(
-            line["original_amount"] - line["remaining_amount"]
+            line["remaining_amount"] - line["original_amount"]
         )
         return line
 
@@ -124,7 +135,7 @@ class OpenItemsReportCurrency(models.AbstractModel):
         """Sum the four columns per partner, per account and in total."""
         totals = {
             "original": 0.0, "remaining": 0.0,
-            "booked": 0.0, "difference": 0.0,
+            "difference": 0.0, "currencies": set(),
         }
         partner_totals = {}
         account_totals = {}
@@ -132,13 +143,13 @@ class OpenItemsReportCurrency(models.AbstractModel):
         for account_id, group in (values.get("Open_Items") or {}).items():
             account_totals.setdefault(account_id, {
                 "original": 0.0, "remaining": 0.0,
-                "booked": 0.0, "difference": 0.0,
+                "difference": 0.0, "currencies": set(),
             })
             for partner_id, lines in group.items():
                 key = (account_id, partner_id)
                 partner_totals.setdefault(key, {
                     "original": 0.0, "remaining": 0.0,
-                    "booked": 0.0, "difference": 0.0,
+                    "difference": 0.0, "currencies": set(),
                 })
                 for line in lines:
                     if not isinstance(line, dict):
@@ -150,23 +161,33 @@ class OpenItemsReportCurrency(models.AbstractModel):
                     ):
                         bucket["original"] += line.get("original_amount") or 0.0
                         bucket["remaining"] += line.get("remaining_amount") or 0.0
-                        # "Valuta original" carries the booking-date value of
-                        # a foreign line. It is summed like the other amount
-                        # columns; a SEK line contributes nothing.
-                        bucket["booked"] += line.get("booked_value") or 0.0
                         bucket["difference"] += line.get("currency_difference") or 0.0
+                        if line.get("currency_original"):
+                            bucket["currencies"].add(line["currency_original"])
 
         for bucket in (
             [totals]
             + list(account_totals.values())
             + list(partner_totals.values())
         ):
-            for key in bucket:
+            bucket["currencies"] = ", ".join(sorted(bucket["currencies"]))
+            for key in ("original", "remaining", "difference"):
                 bucket[key] = self._fr_round(bucket[key])
 
         values["vrtl_totals"] = totals
         values["vrtl_account_totals"] = account_totals
+        # The template's partner_id_key can arrive as an int or as a string
+        # depending on how OCA grouped the rows, so expose a lookup that
+        # tolerates both instead of relying on the tuple key.
         values["vrtl_partner_totals"] = partner_totals
+        values["vrtl_partner_lookup"] = {
+            "%s|%s" % (acc, prt): bucket
+            for (acc, prt), bucket in partner_totals.items()
+        }
+        # Diagnostic aid: the template can dump this if a bucket is missing.
+        values["vrtl_partner_keys"] = sorted(
+            "%s/%s" % (k[0], k[1]) for k in partner_totals
+        )
         return values
 
     @api.model

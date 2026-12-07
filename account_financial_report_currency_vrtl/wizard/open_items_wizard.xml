@@ -9,12 +9,56 @@
         <field name="model">open.items.report.wizard</field>
         <field name="inherit_id" ref="account_financial_report.open_items_wizard" />
         <field name="arch" type="xml">
-            <field name="date_from" position="attributes">
-                <attribute name="help">Show only lines dated after this date. It does NOT affect the exchange rate: the remaining amount and the currency difference are always translated at the &quot;To&quot; date's rate.</attribute>
-            </field>
+            <!--
+                Both fields are ``fields.Date``, but Odoo labels them
+                "Datum, klockslag" because that is the default string for a
+                date picker. Set the label explicitly so the wizard says what
+                the field actually is.
+            -->
             <field name="date_at" position="attributes">
+                <attribute name="string">Balance date</attribute>
                 <attribute name="help">Balance date. Open items up to this date are listed, and the remaining amount of a foreign-currency line is translated to the company currency at this date's exchange rate. The currency difference is calculated against this rate, so moving the date changes the difference.</attribute>
             </field>
+            <field name="date_from" position="attributes">
+                <attribute name="string">From date</attribute>
+                <attribute name="help">Show only lines dated after this date. It does NOT affect the exchange rate: the remaining amount and the currency difference are always translated at the &quot;Balance date&quot; rate.</attribute>
+            </field>
+        </field>
+    </record>
+
+    <!--
+        Post the unrealised currency difference for the balance date.
+
+        The button sits next to the date it uses, so what will be booked is
+        visible on the same screen: the figure in the report's Valuta
+        differens column and this entry come from the same open items.
+    -->
+    <record id="open_items_wizard_view_currency_vrtl" model="ir.ui.view">
+        <field name="name">open.items.report.wizard.form (currency button)</field>
+        <field name="model">open.items.report.wizard</field>
+        <field name="inherit_id" ref="account_financial_report.open_items_wizard" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='date_range']" position="after">
+                <group name="vrtl_revaluation" string="Currency revaluation">
+                    <div colspan="2">
+                        <p class="text-muted">
+                            Books the <strong>unrealised</strong> currency
+                            difference on the open items at the balance date.
+                            Realised differences were booked with their
+                            payments and are not included. The entry and its
+                            reversal are created by
+                            <em>l10n_se_currency_revaluation</em>.
+                        </p>
+                        <button
+                            name="action_create_currency_revaluation"
+                            type="object"
+                            string="Create currency revaluation entry"
+                            class="btn-primary"
+                            icon="fa-calculator"
+                        />
+                    </div>
+                </group>
+            </xpath>
         </field>
     </record>
 </odoo>

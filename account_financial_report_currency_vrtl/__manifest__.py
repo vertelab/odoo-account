@@ -22,12 +22,6 @@
 {
 
     'name': 'Open Items — currency valuation (Vertel)',
-    # ⚠️ No edition prefix in a p-file (odoo-pfiles, Fällan 6). The old
-    # '18.0.1.1.0' made check_version() reject the module on 19.0/20.0, and
-    # it was LOWER than the 18.0.2.2.0 that production has installed — so
-    # the production code could never be re-deployed from source.
-    # 2.3.0 is above 2.2.0: the open-items row replacement must run after
-    # account_partner_statement's cell removal (T/11521, 2026-12-07).
     'version': '2.3.0',
     'summary': 'Show open items in the company currency with the currency '
                'difference per line',
@@ -67,6 +61,11 @@ Background: T/11521.
     'depends': [
         'account_financial_report',
         'report_xlsx_helper',
+        # The "Create currency revaluation entry" button drives this module's
+        # calculation and posting. Depending on it (rather than calling it
+        # through a defused getattr) means the button cannot exist on a
+        # database where the model is missing.
+        'l10n_se_currency_revaluation',
     ],
     'data': [
         'wizard/open_items_wizard.xml',
