@@ -21,7 +21,15 @@
 
 {
     'name': 'Partner Statement (Vertel)',
-    'version': '1.2',
+    # 1.4: views/open_items_report.xml must be applied BEFORE
+    # account_financial_report_currency_vrtl, which replaces the same rows.
+    # The old shared priority 99 was sorted by id, so on a fresh install the
+    # other module ran first and this one's xpath found nothing (T/11521,
+    # 2026-12-07).
+    #
+    # 1.4 and not 1.3: production carried 18.0.1.4, and a version below what
+    # a database has installed makes an upgrade a silent downgrade.
+    'version': '1.4',
     'summary': 'Currency statement for partners: amounts in SEK with the '
                'currency difference',
     'category': 'Accounting/Accounting',

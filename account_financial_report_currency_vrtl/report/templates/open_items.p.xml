@@ -22,6 +22,13 @@
         Header, body and the ending-balance row are replaced as whole blocks:
         the three share one column grid, and changing only one of them shifts
         every amount by a column.
+
+        ⚠️ priority 99 is deliberate and must stay ABOVE
+        partner_statement_vrtl's open_items_report.xml (priority 90). Both
+        inherit from the same three templates, and Odoo applies sibling
+        inheriting views by (priority, id). This module replaces the entire
+        row, so it has to run last — otherwise the other module's cell-level
+        xpath has nothing left to match (T/11521, 2026-12-07).
     -->
     <template
         id="report_open_items_lines_header_vrtl"

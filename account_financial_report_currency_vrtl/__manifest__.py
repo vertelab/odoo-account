@@ -22,7 +22,13 @@
 {
 
     'name': 'Open Items — currency valuation (Vertel)',
-    'version': '18.0.1.1.0',
+    # ⚠️ No edition prefix in a p-file (odoo-pfiles, Fällan 6). The old
+    # '18.0.1.1.0' made check_version() reject the module on 19.0/20.0, and
+    # it was LOWER than the 18.0.2.2.0 that production has installed — so
+    # the production code could never be re-deployed from source.
+    # 2.3.0 is above 2.2.0: the open-items row replacement must run after
+    # partner_statement_vrtl's cell removal (T/11521, 2026-12-07).
+    'version': '2.3.0',
     'summary': 'Show open items in the company currency with the currency '
                'difference per line',
     'category': 'Accounting/Accounting',
