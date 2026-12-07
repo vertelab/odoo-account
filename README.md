@@ -151,7 +151,7 @@ Genererad av `scripts/porting-status.py` — handredigera inte.
 | `bank_payment_order_customization` | Bank Payment Order Customization | ✓ `1.0` install · 1 p-fil |
 | `currency_exchange_rate` | Currency Exchange Rate | ✓ `1.0` install · 1 p-fil |
 | `odoo_invoice_analysis` | Show product price in pivot invoice report | ✓ `1.0` avstängd · 1 p-fil |
-| `partner_statement_vrtl` | Consistent sign convention and remaining amount for partner statements | ✓ `1.0` install · 1 p-fil |
+| `account_partner_statement` | Consistent sign convention and remaining amount for partner statements | ✓ `1.0` install · 1 p-fil |
 | `payment_order_file_name` | Override OCA reconciliation module to allow reconcilation while in draft status | ✓ `1.0` install · 2 p-filer |
 | `project_tags_company` | Add company_id to project.tags | ✓ `1.0` install · 2 p-filer |
 | `res_config_quests` | Add a quests field to res.config.settings | ✓ `1.0` install · 1 p-fil |

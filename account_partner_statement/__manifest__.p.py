@@ -54,9 +54,15 @@ invoices disappear from the OCA open-items reports, and the remaining
 prepayment amount is not visible.
 Background (T/11521): the statement is the calculation basis for the
 currency revaluation — see the README for the column definitions.
+
+Module name: account_partner_statement. It was partner_statement_vrtl until
+2026-12-07; the module was renamed so that the module name says what it
+extends (account) instead of repeating the OCA name. Odoo identifies a module
+by its DIRECTORY name, so the directory, the website URL and every xmlid
+reference move together.
     """,
     'author': 'Vertel Sverige AB',
-    'website': 'https://vertel.se/apps/odoo-account/partner_statement_vrtl',
+    'website': 'https://vertel.se/apps/odoo-account/account_partner_statement',
     'license': 'AGPL-3',
     'maintainer': 'Vertel Sverige AB',
     'depends': [

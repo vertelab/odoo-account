@@ -435,7 +435,7 @@ class TestOutstandingStatementCurrency(AccountTestInvoicingCommon):
         )
         # The QWeb template renders the same nine columns.
         view = self.env.ref(
-            "partner_statement_vrtl.outstanding_balance_vrtl"
+            "account_partner_statement.outstanding_balance_vrtl"
         )
         self.assertIn("Original in SEK", view.arch_db)
         self.assertIn("Remaining in SEK", view.arch_db)

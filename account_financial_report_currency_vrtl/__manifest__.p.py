@@ -27,7 +27,7 @@
     # it was LOWER than the 18.0.2.2.0 that production has installed — so
     # the production code could never be re-deployed from source.
     # 2.3.0 is above 2.2.0: the open-items row replacement must run after
-    # partner_statement_vrtl's cell removal (T/11521, 2026-12-07).
+    # account_partner_statement's cell removal (T/11521, 2026-12-07).
     'version': '2.3.0',
     'summary': 'Show open items in the company currency with the currency '
                'difference per line',

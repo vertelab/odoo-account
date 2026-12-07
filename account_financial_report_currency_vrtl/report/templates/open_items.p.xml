@@ -24,7 +24,7 @@
         every amount by a column.
 
         ⚠️ priority 99 is deliberate and must stay ABOVE
-        partner_statement_vrtl's open_items_report.xml (priority 90). Both
+        account_partner_statement's open_items_report.xml (priority 90). Both
         inherit from the same three templates, and Odoo applies sibling
         inheriting views by (priority, id). This module replaces the entire
         row, so it has to run last — otherwise the other module's cell-level
