@@ -209,6 +209,10 @@ class AccountFiscalYear(models.Model):
                 day=min(next_day, last_day_next)
             )
 
+        # One account.period.journal per active journal per period, so each
+        # journal gets its own closing date (CR period-close-per-journal).
+        self.period_ids._create_journal_lines()
+
         _logger.info(
             "Created %d periods for fiscal year '%s' (%s → %s)",
             period_count, self.name, self.date_from, self.date_to,
@@ -253,6 +257,7 @@ class AccountFiscalYear(models.Model):
             "fiscalyear_id": self.id,
             "special": True,
         })
+        period._create_journal_lines()
         _logger.info(
             "Created opening period for fiscal year '%s' on %s",
             self.name, self.date_from,

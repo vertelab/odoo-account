@@ -58,21 +58,53 @@ class AccountMove(models.Model):
         self.ensure_one()
         return self.journal_id.bypass_period_lock
 
-    def _has_period_exception(self, period):
-        """Check if this move has a valid period exception.
+    def _period_journal_line(self, period):
+        """Return this move's journal line for a period, or an empty recordset.
 
-        Considers both journal bypass and user exceptions.
+        The line carries the per-journal closing date and state: a journal can
+        be closed while the period is still open (CR period-close-per-journal).
         """
         self.ensure_one()
-        if not period or period.state != "done":
+        if not period or not self.journal_id:
+            return self.env["account.period.journal"]
+        return self.env["account.period.journal"].search([
+            ("period_id", "=", period.id),
+            ("journal_id", "=", self.journal_id.id),
+        ], limit=1)
+
+    def _may_book_in_period(self, period, journal=None):
+        """Whether an entry may be created/modified in this period.
+
+        True when nothing blocks it. Three things can:
+          * the period is closed (state == "done")
+          * this journal's own line is closed, even if the period is open
+          * the period is hash-locked and the journal does not bypass it
+
+        ``journal`` lets create() check the journal from vals, before the
+        move exists. Without it the move's own journal is used.
+        """
+        if not period:
+            return True
+
+        journal = journal or self.journal_id
+        line = self._period_journal_line(period) if not journal else \
+            self.env["account.period.journal"].search([
+                ("period_id", "=", period.id),
+                ("journal_id", "=", journal.id),
+            ], limit=1)
+
+        # Per-journal close: blocks regardless of the period's own state.
+        if line and line.state == "done":
             return False
 
-        # Hash-locked periods: only journal bypass works, no user exceptions
-        if period.company_id.close_period_hash_lock:
-            return self.journal_id.bypass_period_lock
+        if period.state != "done":
+            return True
 
-        # Soft-closed period: check journal bypass first, then user exceptions
-        if self.journal_id.bypass_period_lock:
+        # Period is closed. Hash-locked periods only allow the bypass journal.
+        if period.company_id.close_period_hash_lock:
+            return bool(journal.bypass_period_lock)
+
+        if journal.bypass_period_lock:
             return True
 
         exception = self.env["account.period.exception"]._get_user_period_exception(
@@ -87,37 +119,38 @@ class AccountMove(models.Model):
 
         return False
 
+    def _has_period_exception(self, period):
+        """Kept for backwards compatibility -- delegates to _may_book_in_period."""
+        return self._may_book_in_period(period)
+
     @api.model_create_multi
     def create(self, vals_list):
         """Validate moves are not created in closed periods."""
         for vals in vals_list:
-            if vals.get("date"):
-                period = self.env["account.period"].date2period(vals["date"])
-                if period and period.state == "done":
-                    # Check journal + period exception (dummy check on vals)
-                    if vals.get("journal_id"):
-                        journal = self.env["account.journal"].browse(vals["journal_id"])
-                        if journal.bypass_period_lock:
-                            _logger.info(
-                                "Bypassing closed period '%s' for journal '%s'",
-                                period.name, journal.name,
-                            )
-                            continue
-                    # Check user exception
-                    exception = self.env["account.period.exception"]._get_user_period_exception(
-                        period
-                    )
-                    if exception:
-                        _logger.info(
-                            "Period exception for '%s': user '%s' — %s",
-                            period.name, self.env.user.name, exception.reason,
-                        )
-                        continue
-                    raise UserError(
-                        _("Cannot create move with date %(date)s: period '%(period)s' is closed. "
-                          "Use a closing journal or request a period exception.",
-                          date=vals["date"], period=period.name)
-                    )
+            if not vals.get("date"):
+                continue
+            period = self.env["account.period"].date2period(vals["date"])
+            if not period:
+                continue
+            journal = self.env["account.journal"].browse(vals["journal_id"]) \
+                if vals.get("journal_id") else self.env["account.journal"]
+            if self._may_book_in_period(period, journal=journal):
+                continue
+            line = self.env["account.period.journal"].search([
+                ("period_id", "=", period.id),
+                ("journal_id", "=", journal.id),
+            ], limit=1) if journal else self.env["account.period.journal"]
+            if line and line.state == "done":
+                raise UserError(
+                    _("Cannot create move with date %(date)s: journal '%(journal)s' "
+                      "is closed in period '%(period)s'.",
+                      date=vals["date"], journal=journal.name, period=period.name)
+                )
+            raise UserError(
+                _("Cannot create move with date %(date)s: period '%(period)s' is closed. "
+                  "Use a closing journal or request a period exception.",
+                  date=vals["date"], period=period.name)
+            )
         return super().create(vals_list)
 
     def write(self, vals):

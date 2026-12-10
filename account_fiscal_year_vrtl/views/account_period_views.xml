@@ -56,6 +56,11 @@
                                     <field name="closing_date"/>
                                     <field name="state" widget="badge"
                                            decoration-success="state == 'done'"/>
+                                    <button name="action_close_journal"
+                                            type="object"
+                                            string="Close now"
+                                            icon="fa-lock"
+                                            invisible="state == 'done'"/>
                                 </list>
                             </field>
                         </page>

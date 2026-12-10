@@ -250,6 +250,35 @@ class AccountPeriod(models.Model):
             return debit - credit
         return 0.0
 
+    def _create_journal_lines(self):
+        """Create one account.period.journal per active journal in the company.
+
+        Called when a period is created and by the cron for periods that
+        predate this feature. A line per journal makes the closing schedule
+        visible and editable from day one -- a lazily created line would not
+        exist until the journal is first used, so the user could not set an
+        earlier closing date for it.
+        """
+        for period in self:
+            existing = period.account_period_journal_ids.mapped("journal_id")
+            journals = self.env["account.journal"].search([
+                ("company_id", "=", period.company_id.id),
+                ("active", "=", True),
+            ])
+            missing = journals - existing
+            if not missing:
+                continue
+            self.env["account.period.journal"].create([{
+                "period_id": period.id,
+                "journal_id": journal.id,
+                "closing_date": period.closing_date,
+            } for journal in missing])
+            _logger.info(
+                "Created %d journal lines for period '%s'",
+                len(missing), period.name,
+            )
+        return True
+
     def action_draft(self):
         """Re-open a closed period."""
         for period in self:
@@ -279,19 +308,55 @@ class AccountPeriod(models.Model):
 
     @api.model
     def _cron_close_account_period(self):
-        """Auto-close periods past their closing_date.
+        """Auto-close journals and periods past their closing_date.
 
         Called both by the server action (manual) and by cron_tick — the
         engine invokes it on an EMPTY recordset, so it must be @api.model
         and do its own search().
+
+        Order matters: close the journal lines first, then the period once
+        every one of its lines is done. Closing the period while a journal
+        is still open would make that journal's closing_date meaningless.
         """
         today = fields.Date.context_today(self)
-        open_periods = self.search([
+
+        # 1. Periods that are due, plus periods missing journal lines.
+        due_periods = self.search([
             ("state", "=", "draft"),
             ("closing_date", "<=", today),
         ])
-        for period in open_periods:
-            _logger.info("Auto-closing period: %s (closing_date: %s)", period.name, period.closing_date)
+        periods_without_lines = self.search([
+            ("state", "=", "draft"),
+            ("account_period_journal_ids", "=", False),
+        ])
+        (due_periods | periods_without_lines)._create_journal_lines()
+
+        # 2. Close the journal lines whose own closing_date has passed.
+        due_lines = self.env["account.period.journal"].search([
+            ("period_id.state", "=", "draft"),
+            ("state", "=", "draft"),
+            ("closing_date", "<=", today),
+        ])
+        for line in due_lines:
+            line.state = "done"
+        if due_lines:
+            _logger.info(
+                "Auto-closed %d journal lines: %s",
+                len(due_lines),
+                ", ".join("%s/%s" % (l.period_id.name, l.journal_id.name)
+                          for l in due_lines),
+            )
+
+        # 3. Close the period once all its lines are done. A period with no
+        #    lines keeps the old behaviour and closes on its own date.
+        for period in due_periods:
+            lines = period.account_period_journal_ids
+            if lines and any(line.state != "done" for line in lines):
+                continue
+            _logger.info(
+                "Auto-closing period: %s (closing_date: %s)",
+                period.name, period.closing_date,
+            )
             period.state = "done"
 
     @api.model
@@ -302,13 +367,21 @@ class AccountPeriod(models.Model):
         return date
 
     def _period_domain(self, date, journal_id=None):
-        """Build search domain for periods containing a date."""
+        """Build search domain for periods containing a date.
+
+        With a journal_id the domain only matches periods that HAVE a line for
+        that journal -- the lookup the per-journal lock needs. The field is
+        account_period_journal_ids (account.period.journal), so the traversal
+        goes through the line's journal_id.
+        """
         domain = [
             ("date_start", "<=", date),
             ("date_stop", ">=", date),
         ]
         if journal_id:
-            domain.append(("account_period_journal_ids.journal_id", "=", journal_id))
+            domain.append(
+                ("account_period_journal_ids.journal_id", "=", journal_id)
+            )
         return domain
 
 
@@ -338,3 +411,9 @@ class AccountPeriodJournal(models.Model):
     def action_draft(self):
         """Re-open closed journal periods."""
         self.state = "draft"
+
+    def action_close_journal(self):
+        """Close this journal line ahead of its scheduled date."""
+        for line in self:
+            line.state = "done"
+            line.period_id.fiscalyear_id._set_state()

@@ -13,6 +13,11 @@ class AccountPeriodClose(models.TransientModel):
     _description = "Close Period"
 
     sure = fields.Boolean(string="I understand the consequences", default=False)
+    force_all_journals = fields.Boolean(
+        string="Close all journals anyway",
+        help="Close the period even when a journal has a later closing date. "
+             "That journal is then closed ahead of its schedule.",
+    )
 
     def data_save(self):
         """Close the selected period(s)."""
@@ -31,6 +36,25 @@ class AccountPeriodClose(models.TransientModel):
                     _("Cannot close period '%(period)s': fiscal year '%(fy)s' is already closed.",
                       period=period.name, fy=period.fiscalyear_id.name)
                 )
+
+            # A journal with a later closing date is not due yet. Closing the
+            # period would make that date meaningless, so refuse unless the
+            # user explicitly forces it.
+            today = fields.Date.context_today(self)
+            later = period.account_period_journal_ids.filtered(
+                lambda line: line.closing_date and line.closing_date > today
+            )
+            if later and not self.force_all_journals:
+                raise UserError(
+                    _("Cannot close period '%(period)s': journal(s) %(journals)s "
+                      "close later (%(dates)s). Tick 'Close all journals anyway' "
+                      "to close them ahead of schedule.",
+                      period=period.name,
+                      journals=", ".join(later.mapped("journal_id.name")),
+                      dates=", ".join(str(d) for d in later.mapped("closing_date")))
+                )
+            if self.force_all_journals:
+                later.write({"state": "done"})
 
             # Hash-lock if enabled
             if self.env.company.close_period_hash_lock:

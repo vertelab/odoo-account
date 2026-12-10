@@ -15,7 +15,8 @@ instead of failing loudly.
 """
 import inspect
 
-from odoo.exceptions import ValidationError
+from odoo import fields
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -164,6 +165,182 @@ class TestFiscalYear(TransactionCase):
             len(menus), 1,
             "expected one menu for account.fiscal.year, found: %s"
             % menus.mapped("name"),
+        )
+
+    # ------------------------------------------------------------------
+    # Per-journal closing (CR period-close-per-journal)
+    # ------------------------------------------------------------------
+
+    def _make_period(self, name="P 2098-01", start="2098-01-01", stop="2098-01-31",
+                     closing=None):
+        dr = self.env["date.range"].create({
+            "name": name,
+            "date_start": start,
+            "date_end": stop,
+            "company_id": self.company.id,
+            "type_id": self.env.ref(
+                "account_fiscal_year_vrtl.date_range_type_month").id,
+        })
+        return self.env["account.period"].create({
+            "date_range_id": dr.id,
+            "fiscalyear_id": self.fy.id,
+            "closing_date": closing,
+        })
+
+    def _journals(self):
+        return self.env["account.journal"].search([
+            ("company_id", "=", self.company.id),
+            ("active", "=", True),
+        ])
+
+    def test_create_period_creates_journal_lines(self):
+        """A new period gets one line per active journal."""
+        period = self._make_period()
+        period._create_journal_lines()
+        self.assertEqual(
+            len(period.account_period_journal_ids), len(self._journals()),
+        )
+
+    def test_journal_line_inherits_closing_date(self):
+        """The line's closing_date defaults to the period's."""
+        period = self._make_period(closing="2098-02-15")
+        period._create_journal_lines()
+        for line in period.account_period_journal_ids:
+            self.assertEqual(str(line.closing_date), "2098-02-15")
+
+    def test_create_journal_lines_is_idempotent(self):
+        """Calling twice does not duplicate the lines."""
+        period = self._make_period()
+        period._create_journal_lines()
+        first = len(period.account_period_journal_ids)
+        period._create_journal_lines()
+        self.assertEqual(len(period.account_period_journal_ids), first)
+
+    def test_cron_closes_journal_individually(self):
+        """Only the journal whose own closing_date passed is closed."""
+        today = fields.Date.context_today(self.FiscalYear)
+        period = self._make_period(closing=today)
+        period._create_journal_lines()
+        lines = period.account_period_journal_ids
+        self.assertGreaterEqual(len(lines), 2, "need at least two journals")
+        past = lines[0]
+        future = lines[1]
+        past.write({"closing_date": today})
+        future.write({"closing_date": "2099-12-31"})
+
+        self.env["account.period"]._cron_close_account_period()
+
+        self.assertEqual(past.state, "done")
+        self.assertEqual(future.state, "draft")
+
+    def test_period_closes_only_when_all_journals_done(self):
+        """The period stays open while one journal line is still draft."""
+        today = fields.Date.context_today(self.FiscalYear)
+        period = self._make_period(closing=today)
+        period._create_journal_lines()
+        lines = period.account_period_journal_ids
+        self.assertGreaterEqual(len(lines), 2)
+        lines[0].write({"closing_date": today})
+        lines[1].write({"closing_date": "2099-12-31"})
+
+        self.env["account.period"]._cron_close_account_period()
+
+        self.assertEqual(period.state, "draft")
+
+    def test_period_closes_when_last_journal_done(self):
+        """Once every line is done the period closes too."""
+        today = fields.Date.context_today(self.FiscalYear)
+        period = self._make_period(closing=today)
+        period._create_journal_lines()
+        period.account_period_journal_ids.write({"closing_date": today})
+
+        self.env["account.period"]._cron_close_account_period()
+
+        self.assertEqual(period.state, "done")
+
+    def test_closed_journal_blocks_posting(self):
+        """A closed journal line blocks posting even in an open period."""
+        period = self._make_period()
+        period._create_journal_lines()
+        journal = self._journals()[0]
+        line = period.account_period_journal_ids.filtered(
+            lambda l: l.journal_id == journal)
+        line.state = "done"
+
+        # The lock fires on create, before the move exists -- that is the
+        # point of routing create() through _may_book_in_period().
+        with self.assertRaises(UserError):
+            self.env["account.move"].create({
+                "move_type": "entry",
+                "journal_id": journal.id,
+                "date": "2098-01-15",
+                "line_ids": [(0, 0, {
+                    "account_id": self.env["account.account"].search(
+                        [("company_ids", "in", self.company.id)], limit=1).id,
+                    "debit": 100.0,
+                    "credit": 0.0,
+                })],
+            })
+
+    def test_open_journal_in_same_period_allows_posting(self):
+        """Another journal in the same period is unaffected."""
+        period = self._make_period()
+        period._create_journal_lines()
+        journals = self._journals()
+        self.assertGreaterEqual(len(journals), 2)
+        closed = period.account_period_journal_ids.filtered(
+            lambda l: l.journal_id == journals[0])
+        closed.state = "done"
+        open_line = period.account_period_journal_ids.filtered(
+            lambda l: l.journal_id == journals[1])
+        self.assertEqual(open_line.state, "draft")
+
+        accounts = self.env["account.account"].search(
+            [("company_ids", "in", self.company.id)], limit=2)
+        move = self.env["account.move"].create({
+            "move_type": "entry",
+            "journal_id": journals[1].id,
+            "date": "2098-01-15",
+            "line_ids": [
+                (0, 0, {"account_id": accounts[0].id,
+                        "debit": 100.0, "credit": 0.0}),
+                (0, 0, {"account_id": accounts[1].id,
+                        "debit": 0.0, "credit": 100.0}),
+            ],
+        })
+        move.action_post()
+        self.assertEqual(move.state, "posted")
+
+    def test_manual_close_refuses_earlier_than_journal(self):
+        """The wizard refuses when a journal closes later than today."""
+        period = self._make_period()
+        period._create_journal_lines()
+        period.account_period_journal_ids[0].write(
+            {"closing_date": "2099-12-31"})
+
+        wizard = self.env["account.period.close"].with_context(
+            active_ids=period.ids, active_model="account.period").create({})
+        with self.assertRaises(UserError):
+            wizard.data_save()
+
+    def test_manual_close_force_closes_all_journals(self):
+        """force_all_journals closes the later journals too."""
+        period = self._make_period()
+        period._create_journal_lines()
+        period.account_period_journal_ids[0].write(
+            {"closing_date": "2099-12-31"})
+
+        wizard = self.env["account.period.close"].with_context(
+            active_ids=period.ids, active_model="account.period").create(
+            {"force_all_journals": True})
+        wizard.data_save()
+
+        # Only the journal with the later date is forced; the rest keep
+        # whatever state they had. The period closes regardless.
+        self.assertEqual(period.state, "done")
+        self.assertEqual(
+            period.account_period_journal_ids[0].state, "done",
+            "the journal with the later closing_date must be forced closed",
         )
 
     def test_company_restriction_exists(self):

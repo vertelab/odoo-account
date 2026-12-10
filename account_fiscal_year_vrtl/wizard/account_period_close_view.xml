@@ -11,6 +11,8 @@
                         Once closed, no moves can be created or modified in this period.
                     </p>
                     <field name="sure"/>
+                    <field name="force_all_journals"
+                           invisible="sure == False"/>
                 </group>
                 <footer>
                     <button name="data_save" type="object"
