@@ -88,15 +88,25 @@ class AccountMove(models.Model):
                 ("journal_id", "=", journal.id),
             ], limit=1)
 
-        # Per-journal close: blocks regardless of the period's own state.
-        if line and line.state == "done":
+        # A sealed period (hard_lock_date) blocks everything, including the
+        # closing journal: a seal that could still be written to is pointless.
+        hard = period.company_id.hard_lock_date
+        if hard and period.date_stop and hard >= period.date_stop:
             return False
 
         if period.state != "done":
             return True
 
-        # Period is closed. A sealed period (hard_lock_date) is handled by
-        # _check_period_correction; here only the soft close matters.
+        # The closing journal may ADD entries to a closed period -- that is
+        # how year-end adjustments are booked. It may not modify them; write()
+        # and action_post() do not consult this method for that reason.
+        if journal.is_closing_journal:
+            return True
+
+        # Per-journal close: blocks regardless of the period's own state.
+        if line and line.state == "done":
+            return False
+
         return False
 
     def _has_period_exception(self, period):
@@ -169,13 +179,27 @@ class AccountMove(models.Model):
             period=period.name, reason=reason,
         ))
 
+    def _may_modify_in_period(self, period):
+        """Whether an EXISTING entry may be modified in this period.
+
+        Stricter than _may_book_in_period: the closing journal may create
+        entries in a closed period but never modify them -- adding information
+        is not the same as rewriting history (design D3).
+        """
+        self.ensure_one()
+        if not period:
+            return True
+        if self.journal_id.is_closing_journal:
+            return False
+        return self._may_book_in_period(period)
+
     def write(self, vals):
         """Validate moves are not modified in closed periods."""
         if vals.get("date"):
             for move in self:
                 period = self.env["account.period"].date2period(vals["date"])
                 if period and period.state == "done":
-                    if move._may_book_in_period(period):
+                    if move._may_modify_in_period(period):
                         continue
                     move._check_period_correction(period)
         return super().write(vals)

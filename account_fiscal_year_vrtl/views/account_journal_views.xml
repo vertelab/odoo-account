@@ -1,7 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- The journal view no longer extends account.journal: bypass_period_lock
-         was removed in 1.5.0 (replaced by the closing journal, CR
-         closing-period-journal). The file is kept so the manifest entry and
-         the p-file pair stay valid; it carries no records. -->
+    <!-- Closing journal flag. bypass_period_lock was removed in 1.5.1; this
+         replaces it with a bounded door into closed periods: create only,
+         never modify (CR closing-period-journal). -->
+    <record id="view_account_journal_form_closing" model="ir.ui.view">
+        <field name="name">account.journal.form.closing</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='advanced_settings']" position="inside">
+                <group>
+                    <field name="is_closing_journal"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_journal_list_closing" model="ir.ui.view">
+        <field name="name">account.journal.list.closing</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="is_closing_journal" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

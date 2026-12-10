@@ -440,6 +440,114 @@ class TestFiscalYear(TransactionCase):
         self.assertNotIn(
             "close_period_hash_lock", self.env["res.company"]._fields)
 
+    # ------------------------------------------------------------------
+    # Closing journal (CR closing-period-journal)
+    # ------------------------------------------------------------------
+
+    def test_only_one_closing_journal_per_company(self):
+        """A second closing journal in the same company is refused."""
+        journals = self._journals()
+        self.assertGreaterEqual(len(journals), 2)
+        journals[0].is_closing_journal = True
+        with self.assertRaises(ValidationError):
+            journals[1].is_closing_journal = True
+
+    def test_closing_journal_allowed_in_two_companies(self):
+        """Each company may have its own closing journal."""
+        other = self.env["res.company"].create({"name": "Other Co"})
+        j1 = self.env["account.journal"].create({
+            "name": "Closing A", "code": "CLA", "type": "general",
+            "company_id": self.company.id, "is_closing_journal": True,
+        })
+        j2 = self.env["account.journal"].create({
+            "name": "Closing B", "code": "CLB", "type": "general",
+            "company_id": other.id, "is_closing_journal": True,
+        })
+        self.assertTrue(j1.is_closing_journal)
+        self.assertTrue(j2.is_closing_journal)
+
+    def _closed_period(self):
+        period = self._make_period()
+        period._create_journal_lines()
+        period.state = "done"
+        return period
+
+    def _balanced_move(self, journal, date="2098-01-15"):
+        accounts = self.env["account.account"].search(
+            [("company_ids", "in", self.company.id)], limit=2)
+        return self.env["account.move"].create({
+            "move_type": "entry",
+            "journal_id": journal.id,
+            "date": date,
+            "line_ids": [
+                (0, 0, {"account_id": accounts[0].id,
+                        "debit": 100.0, "credit": 0.0}),
+                (0, 0, {"account_id": accounts[1].id,
+                        "debit": 0.0, "credit": 100.0}),
+            ],
+        })
+
+    def test_create_in_closed_period_allowed_for_closing_journal(self):
+        """The closing journal may add an entry to a closed period."""
+        period = self._closed_period()
+        closing = self.env["account.journal"].create({
+            "name": "Closing", "code": "CLS", "type": "general",
+            "company_id": self.company.id, "is_closing_journal": True,
+        })
+        move = self._balanced_move(closing)
+        self.assertTrue(move.id)
+        self.assertEqual(move.state, "draft")
+
+    def test_create_in_closed_period_denied_for_normal_journal(self):
+        """A normal journal is still refused in a closed period."""
+        period = self._closed_period()
+        with self.assertRaises(UserError):
+            self._balanced_move(self._journals()[0])
+
+    def test_write_denied_for_closing_journal_in_closed_period(self):
+        """The closing journal may create, never modify."""
+        period = self._make_period()
+        period._create_journal_lines()
+        closing = self.env["account.journal"].create({
+            "name": "Closing", "code": "CLS2", "type": "general",
+            "company_id": self.company.id, "is_closing_journal": True,
+        })
+        move = self._balanced_move(closing)
+        period.state = "done"
+        with self.assertRaises(UserError):
+            move.write({"date": "2098-01-20"})
+
+    def test_create_denied_when_sealed(self):
+        """A sealed period refuses even the closing journal."""
+        period = self._make_period(stop="2098-01-31")
+        period._create_journal_lines()
+        period.account_period_journal_ids.write({"state": "done"})
+        period.state = "done"
+        closing = self.env["account.journal"].create({
+            "name": "Closing", "code": "CLS3", "type": "general",
+            "company_id": self.company.id, "is_closing_journal": True,
+        })
+        self.company.hard_lock_date = "2098-01-31"
+        with self.assertRaises(UserError):
+            self._balanced_move(closing)
+
+    def test_closing_journal_bypasses_per_journal_close(self):
+        """The closing journal may create even when its own line is done."""
+        period = self._make_period()
+        period._create_journal_lines()
+        closing = self.env["account.journal"].create({
+            "name": "Closing", "code": "CLS4", "type": "general",
+            "company_id": self.company.id, "is_closing_journal": True,
+        })
+        period._create_journal_lines()
+        line = period.account_period_journal_ids.filtered(
+            lambda l: l.journal_id == closing)
+        line.state = "done"
+        period.state = "done"
+
+        move = self._balanced_move(closing)
+        self.assertTrue(move.id)
+
     def test_company_restriction_exists(self):
         """The fiscal year is restricted per company, in the edition's form."""
         model = self.env["ir.model"]._get("account.fiscal.year")
