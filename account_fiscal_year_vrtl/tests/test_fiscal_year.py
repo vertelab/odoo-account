@@ -118,6 +118,54 @@ class TestFiscalYear(TransactionCase):
         ids = [rec[0] for rec in results]
         self.assertIn(self.fy.id, ids)
 
+    # ------------------------------------------------------------------
+    # View inheritance (2026-12-10)
+    # ------------------------------------------------------------------
+
+    def test_form_view_is_an_extension(self):
+        """The fiscal year form must extend OCA's view, not replace it.
+
+        A competing primary with the same priority loses to the lower id,
+        which is OCA's -- so the module's own view was never rendered and the
+        header, button_box and period notebook were invisible (account18,
+        2026-12-10).
+        """
+        chosen = self.FiscalYear.get_view(view_type="form")
+        # get_view() returns the MERGED architecture of the primary view
+        # (OCA's id), so the mode of the chosen id says nothing about this
+        # module. Assert on our own view record and on the merged arch.
+        view = self.env.ref(
+            "account_fiscal_year_vrtl.view_account_fiscal_year_form"
+        )
+        self.assertEqual(view.mode, "extension")
+        self.assertEqual(
+            view.inherit_id.get_external_id().get(view.inherit_id.id),
+            "account_fiscal_year.account_fiscal_year_form_view",
+        )
+        # The merged architecture is what the user sees; it must carry the
+        # parts this module contributes.
+        self.assertIn("period_ids", chosen["arch"])
+        self.assertIn("create_period1", chosen["arch"])
+
+    def test_only_one_menu_leads_to_fiscal_year(self):
+        """Exactly one menu opens account.fiscal.year.
+
+        account_fiscal_year_vrtl used to add a second "Fiscal Years" menu with
+        an identical action, so the user saw two entries doing the same thing.
+        OCA's menu is the only way in now.
+        """
+        action = self.env["ir.actions.act_window"].search([
+            ("res_model", "=", "account.fiscal.year"),
+        ])
+        menus = self.env["ir.ui.menu"].search([
+            ("action", "in", ["ir.actions.act_window,%d" % a.id for a in action]),
+        ])
+        self.assertEqual(
+            len(menus), 1,
+            "expected one menu for account.fiscal.year, found: %s"
+            % menus.mapped("name"),
+        )
+
     def test_company_restriction_exists(self):
         """The fiscal year is restricted per company, in the edition's form."""
         model = self.env["ir.model"]._get("account.fiscal.year")
