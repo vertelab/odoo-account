@@ -47,6 +47,17 @@
             <xpath expr="//sheet/group" position="before">
                 <div class="oe_button_box" name="button_box"/>
             </xpath>
+            <!-- Date range picker, same widget as the SIE export wizard:
+                 one control for both dates, so the user cannot pick an end
+                 before the start. date_to stays in the tree but hidden; the
+                 widget writes to it via end_date_field. -->
+            <field name="date_from" position="attributes">
+                <attribute name="widget">daterange</attribute>
+                <attribute name="options">{'end_date_field': 'date_to'}</attribute>
+            </field>
+            <field name="date_to" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
             <!-- The notebook goes after the group, not before it. -->
             <xpath expr="//sheet/group" position="after">
                 <notebook>

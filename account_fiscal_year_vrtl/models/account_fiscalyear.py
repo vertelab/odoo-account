@@ -110,16 +110,54 @@ class AccountFiscalYear(models.Model):
                 fy.state = "done"
 
     def _get_date_range_type(self, xmlid):
-        """Return a date.range.type owned by this module, or False.
+        """Return this company's date.range.type for the given xmlid.
 
-        The type comes from this module's own data file, which Odoo loads
-        before post_init_hook runs. A missing type means the module was
-        installed without its data, so the caller decides whether that is
-        fatal.
+        date.range.type is per company (OCA) and the multi-company rule hides
+        another company's types, so the record created by our data file --
+        which lands in the company active at install time -- is invisible to
+        every other company. That is what made a second company unable to open
+        a fiscal year: "Typ av datumintervall, Month ... inte läsa tillgång".
+
+        The fix: take the data-file record as a template and clone it per
+        company on first use. The clone keeps the same name, unit, duration,
+        allow_overlap and name_expr, so behaviour is identical.
         """
-        return self.env.ref(
+        company = self.company_id or self.env.company
+
+        # The xmlid points at the record the data file created, which lives in
+        # whatever company was active at install time. sudo() bypasses the
+        # multi-company rule that would otherwise hide it.
+        template = self.env.ref(
             "account_fiscal_year_vrtl.%s" % xmlid, raise_if_not_found=False
+        ).sudo()
+        if not template:
+            return False
+
+        if not company:
+            return template
+        if template.company_id == company:
+            return template
+
+        # sudo(): the multi-company rule on date.range.type would otherwise
+        # hide the very record we are looking for, and the copy would fail
+        # with an access error instead of creating the type.
+        existing = self.env["date.range.type"].sudo().search([
+            ("name", "=", template.name),
+            ("company_id", "=", company.id),
+            ("unit_of_time", "=", template.unit_of_time),
+        ], limit=1)
+        if existing:
+            return existing
+
+        clone = template.sudo().copy({
+            "company_id": company.id,
+            "name": template.name,
+        })
+        _logger.info(
+            "Created date range type '%s' for company '%s'",
+            template.name, company.name,
         )
+        return clone
 
     def _date_range_name(self, date_range_type, date_start):
         """Render a date.range name from the type's name_expr.
