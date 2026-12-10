@@ -343,6 +343,103 @@ class TestFiscalYear(TransactionCase):
             "the journal with the later closing_date must be forced closed",
         )
 
+    # ------------------------------------------------------------------
+    # Sealing (CR period-hash-lock-on-close)
+    # ------------------------------------------------------------------
+
+    def test_period_has_two_states(self):
+        """Sealing is hard_lock_date, not a third period state."""
+        selection = dict(
+            self.env["account.period"]._fields["state"].selection)
+        self.assertIn("draft", selection)
+        self.assertIn("done", selection)
+        self.assertNotIn("hash_locked", selection)
+
+    def test_seal_requires_done(self):
+        """A draft period cannot be sealed."""
+        period = self._make_period()
+        wizard = self.env["account.period.seal"].with_context(
+            active_ids=period.ids).create({"sure": True})
+        with self.assertRaises(UserError):
+            wizard.data_save()
+
+    def test_seal_sets_hard_lock_date(self):
+        """Sealing sets the company's hard lock date to the period end."""
+        period = self._make_period(stop="2098-01-31")
+        period._create_journal_lines()
+        period.account_period_journal_ids.write({"state": "done"})
+        period.state = "done"
+
+        wizard = self.env["account.period.seal"].with_context(
+            active_ids=period.ids).create({"sure": True})
+        wizard.data_save()
+
+        self.assertEqual(str(self.company.hard_lock_date), "2098-01-31")
+        self.assertTrue(period.is_hard_locked)
+
+    def test_seal_denied_if_already_covered(self):
+        """Sealing a period already covered by hard_lock_date is refused."""
+        period = self._make_period(stop="2098-01-31")
+        period._create_journal_lines()
+        period.account_period_journal_ids.write({"state": "done"})
+        period.state = "done"
+        self.company.hard_lock_date = "2098-12-31"
+
+        wizard = self.env["account.period.seal"].with_context(
+            active_ids=period.ids).create({"sure": True})
+        with self.assertRaises(UserError):
+            wizard.data_save()
+
+    def test_seal_requires_all_journals_done(self):
+        """A period with an open journal line cannot be sealed."""
+        period = self._make_period()
+        period._create_journal_lines()
+        period.state = "done"
+
+        wizard = self.env["account.period.seal"].with_context(
+            active_ids=period.ids).create({"sure": True})
+        with self.assertRaises(UserError):
+            wizard.data_save()
+
+    def test_correction_denied_without_group(self):
+        """A user outside group_period_manager cannot correct a closed period."""
+        period = self._make_period()
+        period._create_journal_lines()
+        # Create the move while the period is still open, then close it.
+        accounts = self.env["account.account"].search(
+            [("company_ids", "in", self.company.id)], limit=2)
+        move = self.env["account.move"].create({
+            "move_type": "entry",
+            "journal_id": self._journals()[0].id,
+            "date": "2098-01-15",
+            "line_ids": [
+                (0, 0, {"account_id": accounts[0].id,
+                        "debit": 100.0, "credit": 0.0}),
+                (0, 0, {"account_id": accounts[1].id,
+                        "debit": 0.0, "credit": 100.0}),
+            ],
+        })
+        period.state = "done"
+        # write() only guards the date: changing a date into a closed period
+        # is what the correction path protects.
+        with self.assertRaises(UserError):
+            move.with_context(period_correction_reason="test").write(
+                {"date": "2098-01-20"})
+
+    def test_period_exception_model_gone(self):
+        """account.period.exception no longer exists."""
+        self.assertNotIn("account.period.exception", self.env)
+
+    def test_bypass_field_gone(self):
+        """account.journal no longer has bypass_period_lock."""
+        self.assertNotIn(
+            "bypass_period_lock", self.env["account.journal"]._fields)
+
+    def test_hash_lock_company_field_gone(self):
+        """res.company no longer has close_period_hash_lock."""
+        self.assertNotIn(
+            "close_period_hash_lock", self.env["res.company"]._fields)
+
     def test_company_restriction_exists(self):
         """The fiscal year is restricted per company, in the edition's form."""
         model = self.env["ir.model"]._get("account.fiscal.year")

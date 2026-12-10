@@ -13,6 +13,8 @@
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="fiscalyear_id"/>
                 <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <field name="is_hard_locked" widget="boolean_toggle" readonly="1"
+                       string="Sealed" optional="show"/>
             </list>
         </field>
     </record>
@@ -26,10 +28,17 @@
                 <header>
                     <button name="action_draft" type="object"
                             string="Re-Open"
-                            invisible="state != 'done'"/>
+                            invisible="state != 'done' or is_hard_locked"/>
+                    <button name="%(account_fiscal_year_vrtl.action_account_period_seal)d"
+                            type="action"
+                            string="Seal Period"
+                            class="btn-danger"
+                            groups="account.group_account_manager"
+                            invisible="state != 'done' or is_hard_locked"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,done"
                            statusbar_colors="{'done': 'success'}"/>
+                    <field name="is_hard_locked" invisible="1"/>
                 </header>
                 <sheet>
                     <div class="oe_title">

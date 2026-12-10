@@ -48,6 +48,13 @@ class AccountPeriod(models.Model):
         string="Closing Date",
         help="Date when this period should be automatically closed.",
     )
+    is_hard_locked = fields.Boolean(
+        string="Sealed",
+        compute="_compute_is_hard_locked",
+        help="True when the company's hard lock date covers this period. "
+             "Sealing is irreversible and is expressed by that date, not by "
+             "a period state of its own.",
+    )
     special = fields.Boolean(
         string="Opening/Closing Period",
         help="An opening or closing period. It sits on the first day of the "
@@ -279,9 +286,23 @@ class AccountPeriod(models.Model):
             )
         return True
 
+    @api.depends("date_stop", "company_id.hard_lock_date")
+    def _compute_is_hard_locked(self):
+        for period in self:
+            hard = period.company_id.hard_lock_date
+            period.is_hard_locked = bool(
+                hard and period.date_stop and hard >= period.date_stop
+            )
+
     def action_draft(self):
         """Re-open a closed period."""
         for period in self:
+            if period.is_hard_locked:
+                raise ValidationError(
+                    _("Cannot re-open period '%s': it is covered by the company's "
+                      "hard lock date (%s) and cannot be changed.",
+                      period.name, period.company_id.hard_lock_date)
+                )
             if period.fiscalyear_id and period.fiscalyear_id.state == "done":
                 raise ValidationError(
                     _("Cannot re-open period '%s' because fiscal year '%s' is closed.",

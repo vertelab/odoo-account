@@ -56,50 +56,6 @@ class AccountPeriodClose(models.TransientModel):
             if self.force_all_journals:
                 later.write({"state": "done"})
 
-            # Hash-lock if enabled
-            if self.env.company.close_period_hash_lock:
-                _logger.info(
-                    "Hash-locking moves in period '%s' (%s → %s)...",
-                    period.name, period.date_start, period.date_stop,
-                )
-                # Find posted moves in this period — EXCLUDING bypass journals
-                moves = self.env["account.move"].search([
-                    ("date", ">=", period.date_start),
-                    ("date", "<=", period.date_stop),
-                    ("state", "=", "posted"),
-                    ("company_id", "=", period.company_id.id),
-                    ("journal_id.bypass_period_lock", "=", False),
-                ])
-                if moves:
-                    try:
-                        moves._hash_moves(force_hash=True)
-                        _logger.info(
-                            "Hash-locked %d moves in period '%s' "
-                            "(excluding bypass-journal entries)",
-                            len(moves), period.name,
-                        )
-                    except Exception as e:
-                        _logger.error("Failed to hash-lock moves: %s", e)
-                        raise UserError(
-                            _("Failed to hash-lock moves in period '%(period)s': %(error)s",
-                              period=period.name, error=str(e))
-                        )
-
-                # Log bypass-journal moves that were NOT hash-locked
-                bypass_moves = self.env["account.move"].search([
-                    ("date", ">=", period.date_start),
-                    ("date", "<=", period.date_stop),
-                    ("state", "=", "posted"),
-                    ("company_id", "=", period.company_id.id),
-                    ("journal_id.bypass_period_lock", "=", True),
-                ])
-                if bypass_moves:
-                    _logger.info(
-                        "Skipped hash-lock for %d moves in bypass journals: %s",
-                        len(bypass_moves),
-                        ", ".join(bypass_moves.mapped("journal_id.name")),
-                    )
-
             period.state = "done"
             period.fiscalyear_id._set_state()
             _logger.info("Period '%s' closed", period.name)

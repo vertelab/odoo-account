@@ -53,11 +53,6 @@ class AccountMove(models.Model):
                 ]
         return [("id", "=", False)]
 
-    def _is_bypassing_period_lock(self):
-        """Check if this move's journal bypasses period locks."""
-        self.ensure_one()
-        return self.journal_id.bypass_period_lock
-
     def _period_journal_line(self, period):
         """Return this move's journal line for a period, or an empty recordset.
 
@@ -100,23 +95,8 @@ class AccountMove(models.Model):
         if period.state != "done":
             return True
 
-        # Period is closed. Hash-locked periods only allow the bypass journal.
-        if period.company_id.close_period_hash_lock:
-            return bool(journal.bypass_period_lock)
-
-        if journal.bypass_period_lock:
-            return True
-
-        exception = self.env["account.period.exception"]._get_user_period_exception(
-            period
-        )
-        if exception:
-            _logger.info(
-                "Period exception granted for period '%s' to user '%s': %s",
-                period.name, self.env.user.name, exception.reason,
-            )
-            return True
-
+        # Period is closed. A sealed period (hard_lock_date) is handled by
+        # _check_period_correction; here only the soft close matters.
         return False
 
     def _has_period_exception(self, period):
@@ -153,18 +133,51 @@ class AccountMove(models.Model):
             )
         return super().create(vals_list)
 
+    def _check_period_correction(self, period):
+        """Allow a correction in a softly closed period, with a stated reason.
+
+        ``done`` means the period is closed for day-to-day posting but still
+        open to a correction by a period manager. The reason is mandatory and
+        is posted to the chatter -- without it the change would be a silent
+        rewrite of booked data. A sealed period (hard_lock_date) is refused
+        regardless of group or reason.
+        """
+        self.ensure_one()
+        if period.is_hard_locked:
+            raise UserError(
+                _("Cannot modify move '%(move)s': period '%(period)s' is sealed "
+                  "by the company's hard lock date (%(date)s).",
+                  move=self.name, period=period.name,
+                  date=period.company_id.hard_lock_date)
+            )
+        if not self.env.user.has_group(
+                "account_fiscal_year_vrtl.group_period_manager"):
+            raise UserError(
+                _("Cannot modify move '%(move)s': period '%(period)s' is closed. "
+                  "Only a Period Manager may correct entries in a closed period.",
+                  move=self.name, period=period.name)
+            )
+        reason = self.env.context.get("period_correction_reason")
+        if not reason:
+            raise UserError(
+                _("Cannot modify move '%(move)s' in closed period '%(period)s' "
+                  "without a reason. Use the 'Correct entry' action.",
+                  move=self.name, period=period.name)
+            )
+        self.message_post(body=_(
+            "Corrected in closed period '%(period)s'. Reason: %(reason)s",
+            period=period.name, reason=reason,
+        ))
+
     def write(self, vals):
         """Validate moves are not modified in closed periods."""
         if vals.get("date"):
             for move in self:
                 period = self.env["account.period"].date2period(vals["date"])
                 if period and period.state == "done":
-                    if move._has_period_exception(period):
+                    if move._may_book_in_period(period):
                         continue
-                    raise UserError(
-                        _("Cannot set date %(date)s on move '%(move)s': period '%(period)s' is closed.",
-                          date=vals["date"], move=move.name, period=period.name)
-                    )
+                    move._check_period_correction(period)
         return super().write(vals)
 
     def action_post(self):

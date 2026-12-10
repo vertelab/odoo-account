@@ -11,14 +11,6 @@ class ResCompany(models.Model):
         help="Default date when periods should be automatically closed. "
              "Can be overridden per period.",
     )
-    close_period_hash_lock = fields.Boolean(
-        string="Hash-Lock on Period Close",
-        default=False,
-        help="When enabled, all posted moves in a period will be hash-locked "
-             "(inalterable) when the period is closed. "
-             "WARNING: This is destructive — hash-locked moves cannot be modified "
-             "even by administrators.",
-    )
 
     def setting_init_fiscal_year_action(self):
         """Return window action for fiscal year creation form."""

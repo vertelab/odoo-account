@@ -12,10 +12,3 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
         help="Default date when periods should be automatically closed.",
     )
-    close_period_hash_lock = fields.Boolean(
-        related="company_id.close_period_hash_lock",
-        string="Hash-Lock on Period Close",
-        readonly=False,
-        help="When enabled, all posted moves in a period will be hash-locked "
-             "when the period is closed.",
-    )

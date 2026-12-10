@@ -9,7 +9,7 @@
     # dies on date_range_type_date_range_type_uniq.
     #
     # The version must stay ahead of the highest migrations/ directory.
-    "version": '1.4.0',
+    "version": '1.5.1',
     "category": "Accounting/Accounting",
     "summary": "Fiscal years with monthly periods, period closing, and hash-locking",
     "description": """
@@ -41,14 +41,17 @@ Features:
         "data/ir_server_action.xml",
         "data/cron_task.xml",
         "views/account_fiscalyear_views.xml",
-        "views/account_period_views.xml",
         "views/account_move_views.xml",
         "views/account_move_line_views.xml",
-        "views/account_period_exception_views.xml",
         "views/account_journal_views.xml",
         "views/res_config_settings_views.xml",
         # "views/onboarding_template.xml",  # BORTTAGEN 2026-10-29: account.onboarding.step saknas i Odoo 18
         "wizard/account_period_close_view.xml",
+        "wizard/account_period_seal_view.xml",
+        "wizard/account_move_period_correction_view.xml",
+        # Last: the period form references action_account_period_seal, so the
+        # wizard's action must already exist when the view loads.
+        "views/account_period_views.xml",
         "wizard/account_fiscalyear_close_view.xml",
         "wizard/account_period_create_view.xml",
     ],

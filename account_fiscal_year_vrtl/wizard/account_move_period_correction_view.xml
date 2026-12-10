@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_move_period_correction" model="ir.ui.view">
+        <field name="name">account.move.period_correction.form</field>
+        <field name="model">account.move.period_correction</field>
+        <field name="arch" type="xml">
+            <form string="Correct Entry in Closed Period">
+                <group>
+                    <p class="oe_grey">
+                        This entry is in a closed period. The correction is
+                        recorded in the chatter with the reason you give here.
+                    </p>
+                    <field name="reason" placeholder="e.g. auditor adjustment, accrual correction"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object"
+                            string="Apply Correction" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
