@@ -21,7 +21,12 @@
         <field name="model">account.fiscal.year</field>
         <field name="inherit_id" ref="account_fiscal_year.account_fiscal_year_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//form" position="inside">
+            <!-- position="before" on sheet, not inside form: a form's header
+                 must precede its sheet. Injecting into //form puts it after
+                 </sheet>, which renders the buttons at the bottom of the page.
+                 Same pattern as core (hr/views/res_users.xml, account/views/
+                 partner_view.xml). -->
+            <xpath expr="//sheet" position="before">
                 <header>
                     <button name="create_period1" type="object"
                             string="Create Monthly Periods"
@@ -35,10 +40,15 @@
                            statusbar_colors="{'done': 'success'}"/>
                 </header>
             </xpath>
-            <xpath expr="//sheet" position="inside">
-                <!-- FIX 2026-10-30: stat-button container. account_fiscal_year_mis
-                     and other modules inject oe_stat_button here. -->
+            <!-- button_box goes FIRST in the sheet, before the group. Core
+                 does the same (account/views/account_move_views.xml:861,
+                 account_fleet/views/fleet_vehicle_log_services_views.xml:10).
+                 It is the anchor account_fiscal_year_mis injects into. -->
+            <xpath expr="//sheet/group" position="before">
                 <div class="oe_button_box" name="button_box"/>
+            </xpath>
+            <!-- The notebook goes after the group, not before it. -->
+            <xpath expr="//sheet/group" position="after">
                 <notebook>
                     <page string="Periods" name="periods">
                         <field name="period_ids" context="{'default_fiscalyear_id': id}">
