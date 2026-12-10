@@ -79,14 +79,42 @@ class TestFiscalYear(TransactionCase):
         self.assertEqual(ids, [self.fy.id])
 
     def test_name_search_domain_is_ored_with_name(self):
-        """The caller's domain is ORed with the name match, not ANDed.
+        """A second record matching the name is returned despite the domain.
 
-        The override builds ['|', *domain, (name, op, name)], so a record that
-        matches the name is returned even when the domain excludes it. That is
-        the module's intended behaviour — pinning it makes a future change to
-        AND visible.
+        The override builds ["|", (name, op, name), *domain] -- an INFIX OR
+        whose left operand is the name match. A record matching the name is
+        therefore returned even when the caller's domain excludes it. (The
+        previous assertion used a domain excluding the only record, which
+        proves nothing about the OR.)
         """
-        results = self._name_search("Test FY 2098", [("id", "!=", self.fy.id)])
+        other = self.FiscalYear.create({
+            "name": "Test FY 2097",
+            "date_from": "2097-01-01",
+            "date_to": "2097-12-31",
+            "company_id": self.company.id,
+        })
+        results = self._name_search("Test FY 2098", [("id", "=", other.id)])
+        ids = [rec[0] for rec in results]
+        self.assertIn(other.id, ids, "domain match must be ORed in")
+        self.assertIn(self.fy.id, ids, "name match must be ORed in")
+
+    def test_name_search_single_element_domain_is_valid(self):
+        """A one-element domain with an empty name must not build a bad domain.
+
+        The web client sends exactly this shape when a many2one is opened:
+        [["company_id", "=", 14]] with name "". Appending a bare "|" after
+        such a domain used to produce ["|", ("name", "ilike", "")] -- a
+        prefix operator with one operand -- and Odoo raised
+        "Domain ... is syntactically not correct." (account18.azzar.org,
+        2026-12-10).
+        """
+        results = self._name_search("", [("company_id", "=", self.company.id)])
+        ids = [rec[0] for rec in results]
+        self.assertIn(self.fy.id, ids)
+
+    def test_name_search_empty_domain_and_empty_name(self):
+        """Empty name with no domain returns the fiscal years, not an error."""
+        results = self._name_search("", [])
         ids = [rec[0] for rec in results]
         self.assertIn(self.fy.id, ids)
 
