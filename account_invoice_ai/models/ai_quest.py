@@ -89,8 +89,8 @@ class AIQuest(models.Model):
 
         invoice_data['partner_id'] = partner_id.id if partner_id else False
         invoice_data['currency_id'] = currency
-        #if period_id:
-        #   invoice_data['period_id'] = period_id
+        # if period_id:
+        #     invoice_data['period_id'] = period_id
         invoice_data['ai_session_id'] = session.id
         invoice_data['invoice_date'] = invoice_data.get('date')
         invoice_data['invoice_payment_term_id'] = partner_id.property_supplier_payment_term_id.id if partner_id else self.env.ref('account.account_payment_term_30days').id
@@ -709,8 +709,8 @@ class AIQuest(models.Model):
 
 
     def _check_purchase_order_is_delivered(self, partner_purchase_order):
-        #if partner_purchase_order.amount_total == 0:
-        #    return False
+        # if partner_purchase_order.amount_total == 0:
+        #     return False
         if partner_purchase_order.reception_status != "received" and partner_purchase_order != "invoiced":
            return False
         return True
