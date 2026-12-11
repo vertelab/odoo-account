@@ -82,10 +82,39 @@
 
 
 
+    <!-- FIX 2026-12-11: action_account_account_payment_plan pekade på
+         view_account_payment_reminder_filter, som är definierad för
+         payment.reminder.line. Den sökvyn har filtret
+         [('auto_execute','=',True)] — ett fält som inte finns på
+         account.payment.plan. När Odoo utvärderade filtret mot fel modell:
+
+           ValueError: Invalid field account.payment.plan.auto_execute
+
+         och Payment Reminder-menyn gav "Oops! Something went wrong".
+         Egen sökvy med modellens egna fält (state, partner_id, datum). -->
+    <record id="view_account_payment_plan_filter" model="ir.ui.view">
+        <field name="name">account.payment.plan.search</field>
+        <field name="model">account.payment.plan</field>
+        <field name="arch" type="xml">
+            <search string="Payment Plan">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="account_move_id"/>
+                <filter string="Active" name="active" domain="[('state', '=', 'active')]"/>
+                <filter string="Inactive" name="inactive" domain="[('state', '=', 'inactive')]"/>
+                <separator/>
+                <filter string="Start Date" name="group_start" context="{'group_by': 'start_date'}"/>
+                <filter string="End Date" name="group_end" context="{'group_by': 'end_date'}"/>
+                <filter string="State" name="group_state" context="{'group_by': 'state'}"/>
+                <filter string="Partner" name="group_partner" context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
     <record id="action_account_account_payment_plan" model="ir.actions.act_window">
         <field name="name">Payment Plan</field>
         <field name="res_model">account.payment.plan</field>
-        <field name="search_view_id" ref="view_account_payment_reminder_filter"/>
+        <field name="search_view_id" ref="view_account_payment_plan_filter"/>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
