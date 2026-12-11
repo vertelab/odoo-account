@@ -607,6 +607,58 @@ class TestFiscalYear(TransactionCase):
             lambda p: p.date_start == fields.Date.to_date("2098-01-01"))
         self.assertEqual(january.date_range_id, existing)
 
+    # ------------------------------------------------------------------
+    # Monthly period boundaries
+    # ------------------------------------------------------------------
+
+    def test_periods_run_first_to_last_day_of_month(self):
+        """Each period starts on the 1st and ends on the month's last day.
+
+        The old loop walked from the previous period's end, so February became
+        a single day (31 Jan + 1 month = 28 Feb) and March started on the 28th.
+        """
+        self.fy.create_period(interval=1)
+        periods = self.fy.period_ids.sorted("date_start")
+        self.assertEqual(len(periods), 12)
+        for period in periods:
+            self.assertEqual(
+                period.date_start.day, 1,
+                "%s must start on the 1st" % period.date_start)
+        january = periods[0]
+        self.assertEqual(str(january.date_start), "2098-01-01")
+        self.assertEqual(str(january.date_stop), "2098-01-31")
+        february = periods[1]
+        self.assertEqual(str(february.date_start), "2098-02-01")
+        self.assertEqual(str(february.date_stop), "2098-02-28")
+
+    def test_broken_fiscal_year_starts_in_its_first_month(self):
+        """A fiscal year starting 1 July gets July..June, each full month."""
+        fy = self.FiscalYear.create({
+            "name": "Test FY 2095",
+            "date_from": "2095-07-01",
+            "date_to": "2096-06-30",
+            "company_id": self.company.id,
+        })
+        fy.create_period(interval=1)
+        periods = fy.period_ids.sorted("date_start")
+        self.assertEqual(len(periods), 12)
+        self.assertEqual(str(periods[0].date_start), "2095-07-01")
+        self.assertEqual(str(periods[0].date_stop), "2095-07-31")
+        self.assertEqual(str(periods[-1].date_start), "2096-06-01")
+        self.assertEqual(str(periods[-1].date_stop), "2096-06-30")
+        for period in periods:
+            self.assertEqual(period.date_start.day, 1)
+
+    def test_quarterly_periods(self):
+        """interval=3 gives four three-month periods."""
+        self.fy.create_period(interval=3)
+        periods = self.fy.period_ids.sorted("date_start")
+        self.assertEqual(len(periods), 4)
+        self.assertEqual(str(periods[0].date_start), "2098-01-01")
+        self.assertEqual(str(periods[0].date_stop), "2098-03-31")
+        self.assertEqual(str(periods[3].date_start), "2098-10-01")
+        self.assertEqual(str(periods[3].date_stop), "2098-12-31")
+
     def test_company_restriction_exists(self):
         """The fiscal year is restricted per company, in the edition's form."""
         model = self.env["ir.model"]._get("account.fiscal.year")

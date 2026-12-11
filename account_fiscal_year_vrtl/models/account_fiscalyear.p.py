@@ -1,6 +1,7 @@
 """Account Fiscal Year model — inherits OCA's account.fiscal.year."""
 
 import logging
+from datetime import date, timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
@@ -270,25 +271,34 @@ class AccountFiscalYear(models.Model):
                 )
             )
 
-        current_date = self.date_from
         period_count = 0
 
-        while current_date <= self.date_to:
-            month = current_date.month + interval - 1
-            year = current_date.year + (month - 1) // 12
-            month = ((month - 1) % 12) + 1
-            last_day = calendar.monthrange(year, month)[1]
-            period_end = current_date.replace(year=year, month=month, day=last_day)
-
+        # Walk month by month from the fiscal year's first day. Each period
+        # runs from the first day of its first month to the last day of its
+        # last month -- never from the previous period's end, which is what
+        # made February a single day (31 Jan + 1 month = 28 Feb, then the
+        # next period started on the 28th).
+        cursor = self.date_from
+        while cursor <= self.date_to:
+            # First day of the month the cursor is in, clamped to the fiscal
+            # year's start so a mid-month date_from still begins correctly.
+            period_start = max(
+                cursor.replace(day=1), self.date_from)
+            # Last month of this period, `interval` months on.
+            end_month = period_start.month + interval - 1
+            end_year = period_start.year + (end_month - 1) // 12
+            end_month = ((end_month - 1) % 12) + 1
+            last_day = calendar.monthrange(end_year, end_month)[1]
+            period_end = date(end_year, end_month, last_day)
             if period_end > self.date_to:
                 period_end = self.date_to
 
             date_range = self._get_or_create_date_range(
-                month_type, current_date, period_end)
+                month_type, period_start, period_end)
 
             # Skip a month that already has a period in this fiscal year.
             covered = already.filtered(
-                lambda p, ds=current_date: p.date_start == ds)
+                lambda p, ds=period_start: p.date_start == ds)
             if not covered:
                 self.env["account.period"].create({
                     "date_range_id": date_range.id,
@@ -298,17 +308,8 @@ class AccountFiscalYear(models.Model):
 
             if period_end >= self.date_to:
                 break
-            next_day = period_end.day
-            next_month = period_end.month + 1
-            next_year = period_end.year
-            if next_month > 12:
-                next_month = 1
-                next_year += 1
-            last_day_next = calendar.monthrange(next_year, next_month)[1]
-            current_date = period_end.replace(
-                year=next_year, month=next_month,
-                day=min(next_day, last_day_next)
-            )
+            # Next period starts the day after this one ends.
+            cursor = period_end + timedelta(days=1)
 
         # One account.period.journal per active journal per period, so each
         # journal gets its own closing date (CR period-close-per-journal).

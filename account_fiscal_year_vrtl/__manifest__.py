@@ -9,7 +9,7 @@
     # dies on date_range_type_date_range_type_uniq.
     #
     # The version must stay ahead of the highest migrations/ directory.
-    "version": '1.6.5',
+    "version": '1.6.6',
     "category": "Accounting/Accounting",
     "summary": "Fiscal years with monthly periods, period closing, and hash-locking",
     "description": """
