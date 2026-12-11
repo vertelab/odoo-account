@@ -548,6 +548,65 @@ class TestFiscalYear(TransactionCase):
         move = self._balanced_move(closing)
         self.assertTrue(move.id)
 
+    # ------------------------------------------------------------------
+    # Date range reuse
+    # ------------------------------------------------------------------
+
+    def test_create_period_reuses_existing_date_range(self):
+        """A month whose date range already exists is reused, not recreated.
+
+        date.range enforces UNIQUE(name, company_id) per type, so a plain
+        create() raised when the range was already there -- which happens
+        whenever periods are regenerated or another module made the month.
+        """
+        month_type = self.env.ref(
+            "account_fiscal_year_vrtl.date_range_type_month")
+        # Pre-create January 2098, as another module or a previous run would.
+        existing = self.env["date.range"].create({
+            "name": "M9801",
+            "date_start": "2098-01-01",
+            "date_end": "2098-01-31",
+            "company_id": self.company.id,
+            "type_id": month_type.id,
+        })
+        before = self.env["date.range"].search_count([
+            ("type_id", "=", month_type.id),
+            ("date_start", "=", "2098-01-01"),
+        ])
+
+        self.fy.create_period(interval=1)
+
+        after = self.env["date.range"].search_count([
+            ("type_id", "=", month_type.id),
+            ("date_start", "=", "2098-01-01"),
+        ])
+        self.assertEqual(before, after, "no duplicate date range must be created")
+        january = self.fy.period_ids.filtered(
+            lambda p: p.date_start == fields.Date.to_date("2098-01-01"))
+        self.assertEqual(january.date_range_id, existing)
+
+    def test_create_period_reuses_range_with_other_dates(self):
+        """A range with the same name but other dates is reused, with a warning.
+
+        The unique constraint is (name, type_id, company_id) -- the dates are
+        not part of it -- so a second range with the same name cannot exist.
+        Reusing it is the only option; the dates are left as they are and the
+        mismatch is logged.
+        """
+        month_type = self.env.ref(
+            "account_fiscal_year_vrtl.date_range_type_month")
+        existing = self.env["date.range"].create({
+            "name": "M9801",
+            "date_start": "2098-01-01",
+            "date_end": "2098-01-15",
+            "company_id": self.company.id,
+            "type_id": month_type.id,
+        })
+        self.fy.create_period(interval=1)
+        january = self.fy.period_ids.filtered(
+            lambda p: p.date_start == fields.Date.to_date("2098-01-01"))
+        self.assertEqual(january.date_range_id, existing)
+
     def test_company_restriction_exists(self):
         """The fiscal year is restricted per company, in the edition's form."""
         model = self.env["ir.model"]._get("account.fiscal.year")

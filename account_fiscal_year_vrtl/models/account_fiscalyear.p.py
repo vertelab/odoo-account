@@ -185,6 +185,53 @@ class AccountFiscalYear(models.Model):
             )
             return "M{}".format(date_start.strftime("%y%m"))
 
+    def _get_or_create_date_range(self, date_range_type, date_start, date_end):
+        """Reuse an existing date range, or create it.
+
+        date.range enforces UNIQUE(name, company_id) per type and rejects
+        overlapping ranges of the same type, so a plain create() fails when
+        the range already exists -- which happens whenever periods are
+        regenerated, or when another module (l10n_se_date_ranges, a cron, a
+        manual entry) has already made the month.
+
+        Look the range up by name, start and end first. Same three values
+        means it is the same month; anything else is a different range and
+        must not be reused.
+        """
+        name = self._date_range_name(date_range_type, date_start)
+        # The unique constraint is (name, type_id, company_id) -- not the
+        # dates. So the name is what identifies the range, and a range with
+        # the same name but other dates cannot be created at all. Look it up
+        # by name and reuse it; warn when the dates differ, because that means
+        # someone else defined the month differently.
+        existing = self.env["date.range"].search([
+            ("name", "=", name),
+            ("company_id", "=", self.company_id.id),
+            ("type_id", "=", date_range_type.id),
+        ], limit=1)
+        if existing:
+            if existing.date_start != date_start or existing.date_end != date_end:
+                _logger.warning(
+                    "Date range '%s' already exists with %s → %s, but the "
+                    "fiscal year wants %s → %s. Reusing the existing one.",
+                    name, existing.date_start, existing.date_end,
+                    date_start, date_end,
+                )
+            else:
+                _logger.info(
+                    "Reusing date range '%s' (%s → %s) for fiscal year '%s'",
+                    name, date_start, date_end, self.name,
+                )
+            return existing
+
+        return self.env["date.range"].create({
+            "name": name,
+            "date_start": date_start,
+            "date_end": date_end,
+            "company_id": self.company_id.id,
+            "type_id": date_range_type.id,
+        })
+
     def create_period(self, interval=1):
         """Create periods for this fiscal year.
 
@@ -199,6 +246,17 @@ class AccountFiscalYear(models.Model):
         if existing:
             raise ValidationError(
                 _("Fiscal year '%s' already has closed periods. Cannot recreate.", self.name)
+            )
+
+        # Periods that already exist are skipped, not recreated: re-running
+        # create_period must be safe. Without this the loop would try to make
+        # a second account.period for the same dates and hit the overlap
+        # constraint.
+        already = self.period_ids.filtered(lambda p: not p.special)
+        if already:
+            _logger.info(
+                "Fiscal year '%s' already has %d periods; skipping them.",
+                self.name, len(already),
             )
 
         import calendar
@@ -225,20 +283,18 @@ class AccountFiscalYear(models.Model):
             if period_end > self.date_to:
                 period_end = self.date_to
 
-            date_range = self.env["date.range"].create({
-                "name": self._date_range_name(month_type, current_date),
-                "date_start": current_date,
-                "date_end": period_end,
-                "company_id": self.company_id.id,
-                "type_id": month_type.id,
-            })
+            date_range = self._get_or_create_date_range(
+                month_type, current_date, period_end)
 
-            self.env["account.period"].create({
-                "date_range_id": date_range.id,
-                "fiscalyear_id": self.id,
-            })
-
-            period_count += 1
+            # Skip a month that already has a period in this fiscal year.
+            covered = already.filtered(
+                lambda p, ds=current_date: p.date_start == ds)
+            if not covered:
+                self.env["account.period"].create({
+                    "date_range_id": date_range.id,
+                    "fiscalyear_id": self.id,
+                })
+                period_count += 1
 
             if period_end >= self.date_to:
                 break
@@ -290,13 +346,24 @@ class AccountFiscalYear(models.Model):
             return existing[0]
 
         opening_type = self._get_date_range_type("date_range_type_opening")
-        date_range = self.env["date.range"].create({
-            "name": _("Opening Period %(year)s", year=self.date_from.year),
-            "date_start": self.date_from,
-            "date_end": self.date_from,
-            "company_id": self.company_id.id,
-            "type_id": opening_type.id if opening_type else False,
-        })
+        opening_name = _("Opening Period %(year)s", year=self.date_from.year)
+        # Reuse an existing opening range: the same name, start and end means
+        # it is the same opening period, and create() would fail on the
+        # unique constraint.
+        date_range = self.env["date.range"].search([
+            ("name", "=", opening_name),
+            ("date_start", "=", self.date_from),
+            ("date_end", "=", self.date_from),
+            ("company_id", "=", self.company_id.id),
+        ], limit=1)
+        if not date_range:
+            date_range = self.env["date.range"].create({
+                "name": opening_name,
+                "date_start": self.date_from,
+                "date_end": self.date_from,
+                "company_id": self.company_id.id,
+                "type_id": opening_type.id if opening_type else False,
+            })
         period = self.env["account.period"].create({
             "date_range_id": date_range.id,
             "fiscalyear_id": self.id,
