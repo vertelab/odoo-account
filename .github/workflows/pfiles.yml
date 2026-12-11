@@ -1,7 +1,7 @@
 name: pfiles
 
 # Delad grind for versionsagnostisk kod (p-filer). Se /skill:odoo-pfiles.
-# Skripten hamtas fran vertelab/pfiles-ci@v1, inte kopierade hit.
+# Skripten hamtas fran vertelab/pfiles-ci@v4, inte kopierade hit.
 
 on:
   push:
@@ -10,4 +10,4 @@ on:
 
 jobs:
   pfiles:
-    uses: vertelab/pfiles-ci/.github/workflows/pfiles.yml@v1
+    uses: vertelab/pfiles-ci/.github/workflows/pfiles.yml@v4
