@@ -13,7 +13,23 @@
 
 import logging
 
+import psycopg2
+
 _logger = logging.getLogger(__name__)
+
+# Views from the pre-2.1 module versions. They lived on account.asset /
+# account.asset.profile and used a rec_type discriminator that the 2.1
+# rewrite removed. The view files are gone, but on a database upgraded
+# before the rewrite the rows can survive - see _remove_legacy_views().
+_LEGACY_VIEW_XMLIDS = (
+    "view_asset_profile_extended",
+    "account_deferred_expense_form_view",
+    "account_deferred_expense_view_list",
+    "account_deferred_expense_view_search",
+    "account_deferred_expense_profile_view_form",
+    "account_deferred_expense_profile_view_list",
+    "account_deferred_expense_profile_view_search",
+)
 
 
 def post_init_hook(env):
@@ -36,6 +52,7 @@ def post_init_hook(env):
         )
         _logger.info("Added missing column account_move_line.deferred_id")
     _cleanup_legacy_rec_type_actions(env)
+    _remove_legacy_views(env.cr)
     _backfill_deferred_code(env)
 
 
@@ -115,6 +132,79 @@ def _cleanup_legacy_rec_type_actions(env):
         if record and hasattr(record, "active") and record.active:
             record.active = False
             _logger.info("Deactivated legacy deferred menu %s", xmlid)
+
+
+def _remove_legacy_views(cr):
+    """Delete the views left behind by the pre-2.1 module versions.
+
+    The 2.1 rewrite removed the two view files (account_deferred_expense_view,
+    account_deferred_expense_profile_view) and the ``rec_type`` fields, but
+    Odoo only sweeps orphaned xmlids for the modules it is upgrading *now*
+    (``ir.model.data._process_end``). On a database upgraded before the
+    rewrite the seven view rows therefore stayed, with their xmlids intact.
+
+    Left alone they break unrelated upgrades: ``view_asset_profile_extended``
+    inherits ``account_asset_view_form`` and still carries
+    ``domain="[('rec_type', '=', 'asset')]"`` on ``profile_id``, so the
+    combined architecture of every view inheriting that form references a
+    field that no longer exists::
+
+        Okänt fält "account.asset.profile.rec_type" i domain of
+        <field name="profile_id">
+
+    Idempotent: a database without the views matches nothing. A view with a
+    surviving dependent is left in place and reported - someone else's data
+    must not be deleted to make this pass.
+    """
+    cr.execute(
+        """
+        SELECT res_id FROM ir_model_data
+         WHERE module = 'account_deferred_revenue_expenses'
+           AND model = 'ir.ui.view'
+           AND name IN %s
+        """,
+        (_LEGACY_VIEW_XMLIDS,),
+    )
+    view_ids = [row[0] for row in cr.fetchall() if row[0]]
+    if not view_ids:
+        _logger.info("No legacy deferred views left to remove")
+        return
+
+    # Break what would block the delete: the act_window.view rows, and the
+    # search_view_id pointer the legacy deferred actions still carry.
+    cr.execute(
+        "DELETE FROM ir_act_window_view WHERE view_id IN %s",
+        (tuple(view_ids),),
+    )
+    cr.execute(
+        "UPDATE ir_act_window SET search_view_id = NULL "
+        "WHERE search_view_id IN %s",
+        (tuple(view_ids),),
+    )
+
+    removed = []
+    for view_id in view_ids:
+        try:
+            with cr.savepoint(flush=False):
+                cr.execute("DELETE FROM ir_ui_view WHERE id = %s", (view_id,))
+        except psycopg2.Error as err:
+            _logger.warning(
+                "Could not remove legacy deferred view %s: %s", view_id, err
+            )
+            continue
+        removed.append(view_id)
+
+    if removed:
+        cr.execute(
+            "DELETE FROM ir_model_data "
+            "WHERE module = 'account_deferred_revenue_expenses' "
+            "  AND model = 'ir.ui.view' AND res_id IN %s",
+            (tuple(removed),),
+        )
+
+    _logger.info(
+        "Removed %d of %d legacy deferred views", len(removed), len(view_ids)
+    )
 
 
 def _backfill_deferred_code(env):
