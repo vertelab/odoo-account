@@ -5,6 +5,8 @@
         <field name="model">product.commodity</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">account_commodity_price.report_commodity_price_list</field>
+        <!-- report_file was removed from ir.actions.report in 19.0; report_name
+             alone resolves the template. -->
         <field name="report_file">account_commodity_price.report_commodity_price_list</field>
         <field name="print_report_name">'Price List - %s' % (object.name)</field>
     </record>

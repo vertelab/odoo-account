@@ -44,7 +44,17 @@ Account Analytic Move Ids
     ],
     'demo': [],
     'qweb': [],
-    'installable': True,
+    # INTE PORTBAR till Odoo 18+: modulen är skriven för Odoo 14 och vilar på
+    # saker som inte finns i CE längre:
+    #   - _inherit 'account.analytic.default' (Enterprise-modell, finns inte i
+    #     OCB 18/19/20) -> TypeError: Model 'account.analytic.default' does not
+    #     exist in registry, vid registry-load
+    #   - analytic_account_id på account.move.line (borttaget, ersatt av
+    #     analytic_distribution)
+    #   - _prepare_analytic_line (heter _prepare_analytic_lines i 18+)
+    #   - _get_analytic_tag_ids (borttaget)
+    # Kräver omskrivning mot analytic_distribution, inte en enradare.
+    'installable': False,
     'application': False,
     'auto_install': False,
 }
