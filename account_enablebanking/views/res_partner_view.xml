@@ -5,10 +5,14 @@
             <field name="model">res.partner</field>
             <field name="inherit_id" ref="base.view_partner_form"/>
             <field name="arch" type="xml">
-                
-                <field name="category_id" position="after">
-                    <field name="is_enable_banking_api"/>
-                </field>
+                <!-- The switch sits in its own group above the notebook.
+                     A field inside a div gets no label from the form
+                     compiler — only direct group children do. -->
+                <xpath expr="//notebook" position="before">
+                    <group name="enable_banking_group" string="Enable Banking">
+                        <field name="is_enable_banking_api"/>
+                    </group>
+                </xpath>
 
                 <xpath expr="//notebook" position="inside">
                     <page string="Enable Banking" name="enable_baking_settings" invisible="not is_enable_banking_api">
