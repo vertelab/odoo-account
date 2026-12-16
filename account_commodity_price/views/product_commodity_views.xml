@@ -63,7 +63,10 @@
                                 <div class="row small mb-2">
                                     <t t-foreach="record.quality_ids.raw_value" t-as="q">
                                         <div class="col-6">
-                                            <t t-esc="q.display_name"/>
+                                            <!-- Odoo 20 allows only t-out in a view arch;
+                                                 t-esc is a QWeb-report directive and is
+                                                 rejected with "Forbidden owl directive". -->
+                                            <t t-out="q.display_name"/>
                                         </div>
                                     </t>
                                 </div>

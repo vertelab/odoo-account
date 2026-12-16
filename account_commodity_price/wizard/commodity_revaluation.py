@@ -109,7 +109,6 @@ class CommodityRevaluationWizard(models.TransientModel):
             raise UserError(_('No products with stock to revaluate.'))
 
         account_move_obj = self.env['account.move']
-        svl_obj = self.env['stock.valuation.layer']
 
         move_vals = {
             'journal_id': self.journal_id.id,
@@ -142,13 +141,12 @@ class CommodityRevaluationWizard(models.TransientModel):
             else:
                 account_id = self.loss_account_id.id
 
-            svl_obj.create({
+            # Odoo 19 replaced stock.valuation.layer with product.value. The
+            # fields this call sets map onto it; quantity/unit_cost and the
+            # remaining_* pair have no counterpart there.
+            self.env['product.value'].create({
                 'product_id': product.id,
-                'quantity': 0.0,
                 'value': value_diff,
-                'unit_cost': 0.0,
-                'remaining_qty': 0.0,
-                'remaining_value': 0.0,
                 'company_id': self.company_id.id,
                 'description': f'Commodity revaluation: {self.commodity_id.code} '
                                f'({self.old_price} -> {self.new_price})',
