@@ -161,7 +161,6 @@ account_commodity_price/models/product_commodity_price.py
 account_commodity_price/models/product_commodity_quality.py
 account_commodity_price/models/product_template.py
 account_commodity_price/models/stock_valuation_layer.py
-account_commodity_price/reports/commodity_report.xml
 account_commodity_price/security/ir.access.csv
 account_commodity_price/security/ir.model.access.csv
 account_commodity_price/static/description/index.html
@@ -170,7 +169,6 @@ account_commodity_price/views/account_journal_views.xml
 account_commodity_price/views/menu_views.xml
 account_commodity_price/views/product_commodity_price_views.xml
 account_commodity_price/views/product_commodity_quality_views.xml
-account_commodity_price/wizard/commodity_revaluation.py
 account_commodity_price/wizard/commodity_revaluation_views.xml
 account_contact_selection/static/description/index.html
 account_customer_filter/data/res_partner.xml
@@ -266,11 +264,7 @@ account_exchange_difference_analytic_tag/views/res_config.xml
 account_exchange_difference_draft/models/res_config.py
 account_exchange_difference_draft/static/description/index.html
 account_exchange_difference_draft/views/res_config.xml
-account_export_import_invoice/data/data.xml
-account_export_import_invoice/models/account_move.py
 account_export_import_invoice/security/ir.model.access.csv
-account_export_import_invoice/wizard/import_account_move.py
-account_export_import_invoice/wizard/import_account_move_view.xml
 account_financial_report_currency_vrtl/wizard/open_items_wizard.xml
 account_financial_report_sorted/report/aged_partner_balance.py
 account_financial_report_sorted/report/aged_partner_balance_xlsx.py
@@ -487,7 +481,6 @@ account_move_red_narration/static/description/index.html
 account_move_red_narration/views/account_move_template.xml
 account_move_red_narration/views/account_move_view.xml
 account_move_red_narration/views/res_config.xml
-account_move_report/report/account_move_report.xml
 account_move_report_vat/report/account_move_report.xml
 account_move_report_vat/static/description/index.html
 account_move_tier_validation_control/data/validator_group.xml
@@ -510,7 +503,6 @@ account_move_type_group/models/account_journal.py
 account_move_type_group/views/account_view.xml
 account_move_type_group/views/menu.xml
 account_notice_period/models/account_payment_term.py
-account_notice_period/views/external_layout.xml
 account_notice_period/views/payment_term_view.xml
 account_partner_statement/views/open_items_report.xml
 account_payment_order_autogiro/data/account_payment_mode.xml
