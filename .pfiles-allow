@@ -181,6 +181,7 @@ account_customer_filter/views/res_partner.xml
 account_deferred_revenue_expenses/data/deferred_migration_data.xml
 account_deferred_revenue_expenses/data/ir_cron_deferred_auto_post.xml
 account_deferred_revenue_expenses/hooks.py
+account_deferred_revenue_expenses/migrations/18.0.2.10.0/pre-remove-legacy-views.py
 account_deferred_revenue_expenses/migrations/18.0.2.2.0/post-migrate.py
 account_deferred_revenue_expenses/migrations/18.0.2.2.0/pre-migrate.py
 account_deferred_revenue_expenses/migrations/18.0.2.3.0/post-migrate.py
@@ -197,6 +198,7 @@ account_deferred_revenue_expenses/security/ir.model.access.csv
 account_deferred_revenue_expenses/static/description/index.html
 account_deferred_revenue_expenses/tests/test_deferred_code.py
 account_deferred_revenue_expenses/tests/test_deferred_stub_dates.py
+account_deferred_revenue_expenses/tests/test_legacy_views.py
 account_deferred_revenue_expenses/views/account_deferred_view.xml
 account_deferred_revenue_expenses/views/account_move_line_view.xml
 account_deferred_revenue_expenses/views/account_move_view.xml
