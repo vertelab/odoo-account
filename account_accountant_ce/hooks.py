@@ -94,6 +94,16 @@ OPTIONAL_MENUS = {
         "parent": "account.menu_finance_payables",
         "sequence": 23,
     },
+    # l10n_se_demo_company deklarerar "Demo data" direkt under
+    # account.menu_finance_configuration, jämte grupp-mapparna (Banker, SIE,
+    # Intrastat, …) — en ensam action-rad i mapplistan. Den hör hemma i en
+    # mapp, som "Lägg till ett bankkonto" ligger under "Banker".
+    # Mappen (account_accountant_ce.menu_accountant_demo_data) skapas i
+    # data/account_accountant_data.xml; hit hör bara flytten.
+    "l10n_se_demo_company.menu_demo_data": {
+        "parent": "account_accountant_ce.menu_accountant_demo_data",
+        "sequence": 10,
+    },
 }
 
 

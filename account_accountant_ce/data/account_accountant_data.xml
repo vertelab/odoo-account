@@ -52,4 +52,27 @@
         <field name="sequence">23</field>
     </record>
 
+
+    <!--
+        Demodata — en mapp under Konfigurering, som "Banker" är.
+
+        l10n_se_demo_company deklarerar sin meny "Demo data" direkt under
+        account.menu_finance_configuration (sequence 90), jämte grupp-
+        mapparna (Banker, SIE, Intrastat, …). En ensam action-rad bland
+        mappar. Den hör hemma INNE i en mapp, som "Lägg till ett bankkonto"
+        ligger under "Banker".
+
+        Mappen skapas här (vi äger den). Menyn flyttas till den av
+        hooks.OPTIONAL_MENUS — l10n_se_demo_company är en valfri modul och
+        ett <record id="l10n_se_demo_company.x"> kräver att modulen är
+        installerad (_test_xml_id), så den kan inte nämnas här.
+
+        Sequence 89 före 90 där menyn låg: mappen hamnar på samma plats i
+        listan som raden gjorde, så inget flyttar runt i menyn.
+    -->
+    <menuitem id="menu_accountant_demo_data"
+              name="Demodata"
+              parent="account.menu_finance_configuration"
+              sequence="89"/>
+
 </odoo>
