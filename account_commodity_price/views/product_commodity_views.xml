@@ -224,6 +224,9 @@
                         domain="[('category', '=', 'precious_metal')]"/>
                 <filter string="Base Metals" name="base_metals"
                         domain="[('category', '=', 'base_metal')]"/>
+                <!-- 18.0 allows @expand and @string on the search <group>; from
+                     19.0 the search view is validated against common.rng's group
+                     definition, which allows neither. -->
                 <group expand="0" string="Group By">
                     <filter string="Category" name="group_category"
                             context="{'group_by': 'category'}"/>
