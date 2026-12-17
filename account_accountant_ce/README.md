@@ -29,15 +29,22 @@ Dashboard and Customers. That is only correct for the five parents above.
 
 ### Detection
 
-`hooks.py` runs `check_hidden_root_menus` on every registry load (`post_load`)
-and logs a warning for every menu hanging directly under the root that is not
-one of the five expected parents:
+`hooks.py`'s `check_hidden_root_menus` logs a warning for every menu hanging
+directly under the root that is not one of the expected parents. It is called
+from `post_init_hook` (fresh install) and from
+`migrations/18.0.1.0.11/post-migrate.py` (every upgrade of this module):
+
+> **Note:** `post_load_hook` is not an Odoo 18 hook. It was removed after
+> Odoo 15; `odoo/modules/loading.py` only calls `pre_init_hook`,
+> `post_init_hook` and `uninstall_hook`. A manifest entry naming it silently
+> does nothing. That is why this module repairs the menu tree in a migration,
+> not on registry load.
 
 ```
-account_accountant_ce: menu account_dynamic_reports.menu_x ('X') hangs under
-account.menu_finance and becomes a top-level entry. Parent it under
-account.menu_finance_reports (reports) or account.menu_finance_receivables
-(customer follow-up) instead.
+account_accountant_ce: menu account_dynamic_reports.menu_x ('X') hangs directly
+under account.menu_finance and becomes a top-level entry alongside Dashboard
+and Customers. Parent it under account.menu_finance_reports (reports) or
+account.menu_finance_receivables (customer follow-up) instead.
 ```
 
 The check warns rather than fails: a placement mistake should not make a
@@ -49,13 +56,32 @@ third-party module uninstallable.
 installed, so their menus cannot be named in `data/account_accountant_data.xml`
 (a `<record id="other_module.xmlid">` asserts the module is installed). They are
 reparented in `hooks.py` (`OPTIONAL_MENUS`) instead, and each has its **own
-parent inside the tree** — never the root. A menu directly under `menu_accounting`
-becomes a top-level entry alongside Dashboard and Customers:
+parent inside the tree** — never the root. A menu directly under
+`account.menu_finance` becomes a top-level entry alongside Dashboard and
+Customers:
 
-| Menu | Parent |
-|---|---|
-| `account_credit_control.base_credit_control_menu` | `account.menu_finance_receivables` (Customers) |
-| `account_enablebanking.menu_enable_banking_payment` | `account.menu_finance_payables` (Vendors) |
+| Menu | Parent | Sequence |
+|---|---|---|
+| `account_credit_control.base_credit_control_menu` | `account.menu_finance_receivables` (Customers) | 4 |
+| `account_enablebanking.menu_enable_banking_payment` | `account.menu_finance_payables` (Vendors) | 22 |
+| `hr_expense.menu_hr_expense_account_employee_expenses` | `account.menu_finance_payables` (Vendors) | 23 |
+
+The sequence numbers under Vendors keep a stable payment order:
+
+```
+Payments (20) -> Payment Orders (21) -> Enable Banking Payments (22)
+             -> Employee Expenses (23)
+```
+
+`account_payment_order` declares Payment Orders with sequence 21 and
+`hr_expense` declares Employee Expenses with 22, so Enable Banking Payments
+cannot take either without colliding. Employee Expenses is moved to 23 by a
+`<record>` in `data/account_accountant_data.xml`; the Enable Banking menu is
+moved by the hook.
+
+> **Caveat:** the reparenting runs when *this* module is upgraded. Upgrading
+> `hr_expense` or `account_payment_order` on their own re-declares their own
+> sequences; the next upgrade of `account_accountant_ce` repairs the order.
 
 ## What this module does
 

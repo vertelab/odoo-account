@@ -29,7 +29,8 @@ finns hoppas över utan vidare. Var och en hängs under sin egen förälder inne
 trädet (Customers respektive Vendors), inte under roten: en meny direkt under
 roten blir en egen toppmeny jämte Dashboard och Customers.
 
-Begränsning: hooken körs vid installation/uppgradering av den här modulen.
+Begränsning: hooken körs vid installation av den här modulen (post_init)
+eller när den uppgraderas (migrationen i migrations/18.0.1.0.11).
 Installerar man en annan modul senare kan den fortfarande hamna fel utan
 larm — kör `check_hidden_root_menus` manuellt (eller läs menyträdet) efter
 sådana installationer.
@@ -37,7 +38,6 @@ sådana installationer.
 
 import logging
 
-import odoo
 from odoo import api, SUPERUSER_ID
 
 _logger = logging.getLogger(__name__)
@@ -77,10 +77,23 @@ REPARENTED = [
 # Saknas föräldern (ovanligt — den kommer från core) hoppas menyn över i
 # stället för att hamna löst i trädet.
 OPTIONAL_MENUS = {
-    "account_credit_control.base_credit_control_menu":
-        "account.menu_finance_receivables",
-    "account_enablebanking.menu_enable_banking_payment":
-        "account.menu_finance_payables",
+    "account_credit_control.base_credit_control_menu": {
+        "parent": "account.menu_finance_receivables",
+        "sequence": 4,
+    },
+    "account_enablebanking.menu_enable_banking_payment": {
+        "parent": "account.menu_finance_payables",
+        # 22: account_payment_order deklarerar sina outbound-menyer med 21,
+        # och hr_expense sina med 22. Vi lägger oss mellan: Payment Orders
+        # (21), Enable Banking Payments (22), Employee Expenses (23).
+        "sequence": 22,
+    },
+    # hr_expense deklarerar Employee Expenses med sequence 22, samma som
+    # Enable Banking Payments. Den flyttas ett steg för att ge plats.
+    "hr_expense.menu_hr_expense_account_employee_expenses": {
+        "parent": "account.menu_finance_payables",
+        "sequence": 23,
+    },
 }
 
 
@@ -99,30 +112,38 @@ def _xmlid_to_id(cr, xmlid):
 def reparent_optional_menus(cr):
     """Häng om menyer från valfria moduler till rätt förälder i trädet.
 
-    Rå SQL, av samma skäl som check_hidden_root_menus: funktionen körs från
-    post_load_hook, före `base` är laddad. env.ref() och env["ir.ui.menu"]
-    finns inte då — ett ORM-försök föll på KeyError och svaldes av
-    except-blocket, alltså tyst.
+    Rå SQL: funktionen kallas från post_init_hook och från
+    migrations/18.0.1.0.11/post-migrate.py. Ett ORM-försök på ir.ui.menu
+    kan falla på KeyError om registret inte är laddat — se
+    check_hidden_root_menus, samma skäl.
+
+    Sequence sätts också: modulens egen sequence är skriven för att menyn
+    stod direkt under roten. `account_payment_order` deklarerar
+    account_payment_order_outbound_menu med sequence 21 och `hr_expense`
+    sina Employee Expenses med 22, så en meny som ska ligga direkt efter
+    Payment Orders måste flyttas undan därifrån — annars krockar de två på
+    samma nummer beroende på vilken modul som uppgraderades sist.
 
     Idempotent: en meny som redan ligger rätt skrivs inte. En meny vars modul
     inte är installerad finns inte i ir_model_data och hoppas över. En meny vars
     förälder inte finns hoppas också över — hellre osynlig än löst i trädet.
     """
     moved = []
-    for xmlid, parent_xmlid in OPTIONAL_MENUS.items():
+    for xmlid, spec in OPTIONAL_MENUS.items():
         menu_id = _xmlid_to_id(cr, xmlid)
         if not menu_id:
             continue  # modulen är inte installerad
-        parent_id = _xmlid_to_id(cr, parent_xmlid)
+        parent_id = _xmlid_to_id(cr, spec["parent"])
         if not parent_id:
             _logger.warning(
                 "account_accountant_ce: parent %s missing, leaving %s alone",
-                parent_xmlid, xmlid)
+                spec["parent"], xmlid)
             continue
         cr.execute(
-            "UPDATE ir_ui_menu SET parent_id = %s "
-            "WHERE id = %s AND parent_id IS DISTINCT FROM %s",
-            (parent_id, menu_id, parent_id),
+            "UPDATE ir_ui_menu SET parent_id = %s, sequence = %s "
+            "WHERE id = %s "
+            "AND (parent_id IS DISTINCT FROM %s OR sequence IS DISTINCT FROM %s)",
+            (parent_id, spec["sequence"], menu_id, parent_id, spec["sequence"]),
         )
         if cr.rowcount:
             moved.append(xmlid)
@@ -169,7 +190,7 @@ def check_hidden_root_menus(env):
     # post_load körs:
     #   ValueError: Invalid field ir.model.data.model in leaf
     # Följden var att hela kontrollen kastade och fångades av
-    # `except Exception` i post_load_hook — varningen uteblev alltså helt,
+    # `except Exception` i anroparen — varningen uteblev alltså helt,
     # vilket är värre än att inte ha någon kontroll.
     cr.execute(
         "SELECT res_id, module, name FROM ir_model_data "
@@ -198,36 +219,14 @@ def check_hidden_root_menus(env):
     return stray_ids
 
 
-def post_load_hook():
-    """Kör kontrollen efter att modulens data laddats.
-
-    `post_init_hook` körs bara vid nyinstallation, inte vid uppgradering —
-    och felet (en meny direkt på roten) uppstår lika ofta när en annan modul
-    installeras efteråt. `post_load_hook` körs vid varje registry-load
-    med den här modulen installerad, alltså även efter att en annan modul
-    lagt till en meny.
-    """
-    db_name = odoo.tools.config["db_name"]
-    if not db_name:
-        # Ingen databas vald (t.ex. `odoo --version`) — inget att kontrollera.
-        return
-    cr = odoo.sql_db.db_connect(db_name).cursor()
-    try:
-        env = api.Environment(cr, SUPERUSER_ID, {})
-        # post_load körs före `base` är laddad, så env["ir.ui.menu"] finns inte
-        # ännu. Båda funktionerna går därför via rå SQL. post_init_hook körs
-        # bara vid nyinstallation; här fångas även moduler som installeras
-        # senare.
-        reparent_optional_menus(cr)
-        check_hidden_root_menus(env)
-    except Exception:  # pragma: no cover - får aldrig stoppa en registry-load
-        _logger.exception("account_accountant_ce: kunde inte kontrollera menyträdet")
-    finally:
-        cr.close()
-
-
 def post_init_hook(env_or_cr, registry=None):
-    """Häng om valfria menyer och kör kontrollen efter nyinstallation."""
+    """Häng om valfria menyer och kör kontrollen efter nyinstallation.
+
+    Odoo 18 anropar bara `pre_init_hook`, `post_init_hook` och
+    `uninstall_hook` — `post_load_hook` togs bort efter Odoo 15 och fanns
+    aldrig i den här serien (se `odoo/modules/loading.py`). Vid uppgradering
+    körs i stället `migrations/18.0.1.0.11/post-migrate.py`.
+    """
     if registry is not None:
         # Odoo 17-serie signatur (cr, registry) — behåll för bakåtkompatibilitet.
         env = api.Environment(env_or_cr, SUPERUSER_ID, {})
