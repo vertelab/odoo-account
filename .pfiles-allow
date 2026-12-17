@@ -273,6 +273,7 @@ account_exchange_difference_draft/static/description/index.html
 account_exchange_difference_draft/views/res_config.xml
 account_export_import_invoice/security/ir.access.csv
 account_export_import_invoice/security/ir.model.access.csv
+account_financial_report_currency_vrtl/wizard/open_items_wizard.xml
 account_financial_report_sorted/report/aged_partner_balance.py
 account_financial_report_sorted/report/aged_partner_balance_xlsx.py
 account_financial_report_sorted/report/templates/aged_partner_balance.xml
@@ -515,6 +516,7 @@ account_move_type_group/views/account_view.xml
 account_move_type_group/views/menu.xml
 account_notice_period/models/account_payment_term.py
 account_notice_period/views/payment_term_view.xml
+account_partner_statement/views/open_items_report.xml
 account_payment_order_autogiro/data/account_payment_mode.xml
 account_payment_order_autogiro/models/account_move.py
 account_payment_order_autogiro/models/account_payment_order.py
@@ -564,6 +566,10 @@ account_payment_order_regulatory_reporting/security/ir.model.access.csv
 account_payment_order_regulatory_reporting/static/description/index.html
 account_payment_order_regulatory_reporting/views/regulatory_reporting_code.xml
 account_payment_order_sepa_seb/static/description/index.html
+account_payment_order_ui/models/account_payment_line.py
+account_payment_order_ui/tests/test_payment_line_ui.py
+account_payment_order_ui/views/account_payment_line_views.xml
+account_payment_order_ui/views/account_payment_order_views.xml
 account_payment_register_date/static/description/index.html
 account_payment_register_date/views/account_payment_register_views.xml
 account_payment_register_date/wizard/account_payment_register.py
@@ -648,6 +654,11 @@ account_report_mis_import/tests/test_mis_expression.py
 account_report_mis_import/tests/test_mis_import.py
 account_report_mis_import/views/mis_import_views.xml
 account_report_mis_import/wizards/mis_import_wizard.py
+account_tagetik/models/account.py
+account_tagetik/models/account_move.py
+account_tagetik/tests/test_tagetik_fields.py
+account_tagetik/views/account_account_views.xml
+account_tagetik/views/account_move_views.xml
 accountant_hr_expense_ce/static/description/index.html
 bank_payment_order_customization/models/account_payment_order.py
 bank_payment_order_customization/static/description/index.html
