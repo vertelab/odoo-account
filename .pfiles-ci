@@ -7,4 +7,4 @@ editions: 18.0 19.0 20.0
 # enkelt inte i sokvagen, och grinden rapporterar ENV -- aldrig bevisad.
 #
 # Namn utan '/' antas hora till vertelab; 'org/repo' ar full slug.
-deps: odoo-ai odoo-contract OCA/account-financial-tools OCA/mis-builder OCA/server-ux OCA/bank-payment OCA/account-financial-reporting OCA/hr
+deps: odoo-ai odoo-web odoo-contract OCA/account-financial-tools OCA/mis-builder OCA/server-ux OCA/bank-payment OCA/account-financial-reporting OCA/hr OCA/reporting-engine
