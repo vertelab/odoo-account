@@ -5,14 +5,16 @@ Community accounting UI adjustments: the app reads as "Accounting" instead of
 
 ## Menu ownership — where a menu may hang
 
-This module owns its own root menu `menu_accounting` and hides core's
-`account.menu_finance` by clearing its `web_icon`. A root menu without an icon
-is not shown in the app switcher, so everything still parented to
-`account.menu_finance` becomes invisible with it.
+This module renames core's accounting root `account.menu_finance` in place
+(from "Invoicing" to "Accounting"). Every child — present and future — follows
+automatically, so there is no list to maintain and no second root.
 
-`data/account_accountant_data.xml` reparents a fixed list of menus onto
-`menu_accounting`. **Any new menu must hang under one of those parents** — never
-directly under `account.menu_finance`:
+The rename is applied by `migrations/18.0.1.0.2/post-migrate.py`, not by a data
+file: `name` is a translated jsonb field, and core's own data files are re-loaded
+on every `account` upgrade and would win the write. A migration script runs
+after every module's data files and translations have loaded.
+
+**All account menus hang under one of the five core parents:**
 
 | Function | Parent |
 |---|---|
@@ -22,14 +24,18 @@ directly under `account.menu_finance`:
 | Journal entries, periods | `account.menu_finance_entries` |
 | Settings, chart of accounts, journals | `account.menu_finance_configuration` |
 
+A menu parented directly to the root becomes a top-level entry alongside
+Dashboard and Customers. That is only correct for the five parents above.
+
 ### Detection
 
 `hooks.py` runs `check_hidden_root_menus` on every registry load (`post_load`)
-and logs a warning for every menu still hanging under `account.menu_finance`:
+and logs a warning for every menu hanging directly under the root that is not
+one of the five expected parents:
 
 ```
 account_accountant_ce: menu account_dynamic_reports.menu_x ('X') hangs under
-the hidden account.menu_finance and will not be visible. Parent it under
+account.menu_finance and becomes a top-level entry. Parent it under
 account.menu_finance_reports (reports) or account.menu_finance_receivables
 (customer follow-up) instead.
 ```
@@ -37,11 +43,25 @@ account.menu_finance_reports (reports) or account.menu_finance_receivables
 The check warns rather than fails: a placement mistake should not make a
 third-party module uninstallable.
 
+### Menus from optional modules
+
+`account_credit_control` and `account_enablebanking` may or may not be
+installed, so their menus cannot be named in `data/account_accountant_data.xml`
+(a `<record id="other_module.xmlid">` asserts the module is installed). They are
+reparented in `hooks.py` (`OPTIONAL_MENUS`) instead, and each has its **own
+parent inside the tree** — never the root. A menu directly under `menu_accounting`
+becomes a top-level entry alongside Dashboard and Customers:
+
+| Menu | Parent |
+|---|---|
+| `account_credit_control.base_credit_control_menu` | `account.menu_finance_receivables` (Customers) |
+| `account_enablebanking.menu_enable_banking_payment` | `account.menu_finance_payables` (Vendors) |
+
 ## What this module does
 
 - Renames the accounting app category from "Invoicing" to "Accounting".
-- Renames the top-level menu from "Invoicing" to "Accounting" by owning a new
-  root menu and reparenting every account sub-menu onto it.
+- Renames the top-level menu from "Invoicing" to "Accounting" by renaming
+  core's root in place, so every current and future sub-menu follows.
 - Renames the settings app title from "Invoicing" to "Accounting".
 - Shows "Allow Reconciliation" (`reconcile`) on the account form.
 - Shows the inalterability hash (`inalterable_hash`) on journal entries for
