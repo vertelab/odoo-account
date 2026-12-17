@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Accounting UI (CE)',
-    'version': '1.0.4',
+    'version': '1.0.14',
     # Version ledger: 18.0 = Odoo version. 1 = Major. Non regressionable code. 2 = Minor. New features that are regressionable. 3 = Bug fixes
     'summary': 'Community accounting UI adjustments: "Accounting" naming and two form fields.',
     'category': 'Accounting',
@@ -77,6 +77,7 @@ Accounting UI (CE)
         'security/account_accountant_security.xml',
         'data/account_accountant_data.xml',
         'data/account_asset_menu.xml',
+        'data/account_accountant_cron.xml',
         'views/account_move_views.xml',
         'views/account_account_views.xml',
         'views/product_views.xml',
@@ -85,7 +86,6 @@ Accounting UI (CE)
     'demo': [
     ],
     'post_init_hook': 'post_init_hook',
-    'post_load_hook': 'post_load_hook',
     'installable': True,
     'application': True,
 }
