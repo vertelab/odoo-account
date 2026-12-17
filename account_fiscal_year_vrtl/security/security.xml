@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
+        <!-- Period manager: may correct entries in a softly closed period
+             (state = done) with a stated reason. Inherits the accountant
+             manager group so it is an explicit addition, not a replacement. -->
+        <record id="group_period_manager" model="res.groups">
+            <field name="name">Period Manager</field>
+            <field name="category_id" ref="base.module_category_accounting_accounting"/>
+            <field name="implied_ids" eval="[(4, ref('account.group_account_manager'))]"/>
+            <field name="comment">May correct entries in a closed period (with a
+                stated reason) and may seal periods irreversibly.</field>
+        </record>
         <!-- Multi-company rules.
              20.0 merged ir.rule into ir.access.domain: the same domain is a
              restriction on the access record instead of a separate rule.
