@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Reparera det översatta rotnamnet och de valfria menyernas placering.
+
+        Core:s `account`-modul skriver tillbaka "Invoicing"/"Fakturering" till
+        account.menu_finance varje gång `account` uppgraderas — jsonb-fältet
+        har ingen "sista skrivare vinner"-låsning. Migrationen i den här
+        modulen reparerar namnet, men körs bara när modulens version ändras.
+        En crön täcker gapet.
+
+        Idempotent: den skriver inget när allt är rätt.
+    -->
+    <record id="ir_cron_repair_accounting_menu" model="ir.cron">
+        <field name="name">Accounting: repair the accounting root name and menu placement</field>
+        <field name="model_id" ref="model_account_accountant_menu_repair"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_repair_menu_tree()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+</odoo>
