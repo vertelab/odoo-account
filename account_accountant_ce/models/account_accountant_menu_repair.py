@@ -85,6 +85,41 @@ class AccountAccountantMenuRepair(models.AbstractModel):
         return changed
 
     @api.model
+    def _repair_parent_paths(self):
+        """Laga ir.ui.menu.parent_path om den inte följer parent_id.
+
+        ir.ui.menu har `_parent_store`; `child_of` matchar mot parent_path.
+        En rå UPDATE av parent_id (som reparent_optional_menus gör, och som
+        den manuella DB-reparationen 2026-12-17 gjorde för 176 menyer) lämnar
+        den gamla sökvägen kvar. Då hittar menyträdet inte menyn, appen får
+        children: [] och actionID: False, och klick gör inget.
+
+        Kontrollen är en LIKE-fråga per meny i trädet — billig — och vi
+        räknar bara om när något faktiskt avviker.
+        """
+        self.env.cr.execute(
+            "SELECT id, parent_id, parent_path FROM ir_ui_menu "
+            "WHERE parent_id IS NOT NULL"
+        )
+        rows = self.env.cr.fetchall()
+        bad = []
+        for menu_id, parent_id, parent_path in rows:
+            # parent_path ska sluta på '<parent_id>/<menu_id>/'
+            parts = (parent_path or "").rstrip("/").split("/")
+            if len(parts) < 2 or parts[-1] != str(menu_id) \
+                    or parts[-2] != str(parent_id):
+                bad.append(menu_id)
+        if not bad:
+            return 0
+
+        _logger.warning(
+            "account_accountant_ce: %d ir.ui.menu rows have a stale "
+            "parent_path (e.g. %s) — recomputing",
+            len(bad), ", ".join(str(i) for i in bad[:10]))
+        self.env["ir.ui.menu"]._parent_store_compute()
+        return len(bad)
+
+    @api.model
     def _cron_repair_menu_tree(self):
         """Cron: laga rotnamnet och de valfria menyernas placering."""
         from odoo.addons.account_accountant_ce.hooks import (
@@ -96,3 +131,8 @@ class AccountAccountantMenuRepair(models.AbstractModel):
             _logger.info(
                 "account_accountant_ce: cron reparented optional menus: %s",
                 ", ".join(moved))
+        fixed = self._repair_parent_paths()
+        if fixed:
+            _logger.info(
+                "account_accountant_ce: cron repaired parent_path on %d menus",
+                fixed)

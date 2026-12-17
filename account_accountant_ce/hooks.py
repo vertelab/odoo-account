@@ -113,9 +113,17 @@ def reparent_optional_menus(cr):
     """Häng om menyer från valfria moduler till rätt förälder i trädet.
 
     Rå SQL: funktionen kallas från post_init_hook och från
-    migrations/18.0.1.0.11/post-migrate.py. Ett ORM-försök på ir.ui.menu
+    migrations/18.0.1.0.12/post-migrate.py. Ett ORM-försök på ir.ui.menu
     kan falla på KeyError om registret inte är laddat — se
     check_hidden_root_menus, samma skäl.
+
+    ⚠ parent_path måste räknas om: ir.ui.menu använder `_parent_store`, och
+    `child_of` slår upp på parent_path (LIKE '%/<id>/%'), inte på parent_id.
+    En rå UPDATE som bara sätter parent_id lämnar spöket kvar i parent_path —
+    mätt 2026-12-17: efter den manuella flytten av 176 menyer från rot 908
+    stod parent_path kvar som 908/158/, 908/159/ …, meny-appen fick
+    children: [] och actionID: False, och klick på Bokföring gjorde inget.
+    Därför kör vi _recompute_parent_paths() varje gång något flyttades.
 
     Sequence sätts också: modulens egen sequence är skriven för att menyn
     stod direkt under roten. `account_payment_order` deklarerar
@@ -149,10 +157,29 @@ def reparent_optional_menus(cr):
             moved.append(xmlid)
 
     if moved:
+        _recompute_parent_paths(cr)
         _logger.info(
             "account_accountant_ce: reparented optional menus: %s",
             ", ".join(moved))
     return moved
+
+
+def _recompute_parent_paths(cr):
+    """Räkna om ir.ui.menu.parent_path efter en rå parent_id-ändring.
+
+    ir.ui.menu har `_parent_store` och `child_of` matchar mot parent_path.
+    En rå UPDATE som bara sätter parent_id lämnar den gamla sökvägen kvar —
+    då hittar varken menyträdet eller behörighetsfiltret menyn, och appen
+    blir tom (children: [], actionID: False → selectMenu returnerar tyst).
+
+    Odoo gör detta själv via `_parent_store_compute()` (odoo/models.py).
+    Den kräver ett register — därför anropas den bara när något faktiskt
+    flyttades (sällan).
+    """
+    from odoo import api, SUPERUSER_ID
+
+    env = api.Environment(cr, SUPERUSER_ID, {})
+    env["ir.ui.menu"]._parent_store_compute()
 
 
 def check_hidden_root_menus(env):
