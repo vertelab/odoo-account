@@ -1,2 +1,22 @@
 <odoo>
+
+    <data>
+        <record id="res_partner_bank_form_view_inherit" model="ir.ui.view">
+            <field name="name">res.partner.bank.form.inherit</field>
+            <field name="model">res.partner.bank</field>
+            <field name="inherit_id" ref="base.view_partner_bank_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//sheet" position="before">
+                    <header>
+                        <button name="action_create_account_journal" class="btn btn-primary" type="object" string="Create Journal"/>
+                    </header>
+                </xpath>
+                <field name="acc_number" position="after">
+                    <field name="account_uuid" readonly="1"/>
+                    <field name="enable_banking_api_partner_id"
+                           options="{&quot;no_open&quot;: True}"/>
+                </field>
+            </field>
+        </record>
+    </data>
 </odoo>

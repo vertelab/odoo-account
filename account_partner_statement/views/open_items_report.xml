@@ -16,11 +16,22 @@
         extension and were therefore discarded by the browser. That fix is
         in account_financial_report >= 18.0.1.4.28, so no local stylesheet
         override is needed any more.
+
+        ⚠️ THIS FILE MUST BE LOADED BEFORE account_financial_report_currency_vrtl.
+        That module replaces the whole `act_as_row` of the same three
+        templates with its own column set, which already has no "Cur."
+        column. If it is applied first, the row this file edits no longer
+        exists and the install dies with "Element '<xpath expr=...>' cannot
+        be located in parent view" (T/11521, 2026-12-07).
+
+        Odoo sorts sibling inheriting views by (priority, id), so the two
+        modules must not share priority 99. This one is 90 and is therefore
+        applied first; currency_vrtl keeps 99. Do not raise it back to 99.
     -->
     <template
         id="open_items_lines_header_vrtl"
         inherit_id="account_financial_report.report_open_items_lines_header"
-        priority="99"
+        priority="90"
     >
         <xpath
             expr="//div[hasclass('act_as_row')]/t[@t-if='foreign_currency']/div[1]"
@@ -31,7 +42,7 @@
     <template
         id="open_items_lines_vrtl"
         inherit_id="account_financial_report.report_open_items_lines"
-        priority="99"
+        priority="90"
     >
         <!-- Lines with a foreign currency: drop the currency name cell -->
         <xpath
@@ -48,7 +59,7 @@
     <template
         id="open_items_ending_cumul_vrtl"
         inherit_id="account_financial_report.report_open_items_ending_cumul"
-        priority="99"
+        priority="90"
     >
         <!-- Ending balance rows: drop the empty currency name cell -->
         <xpath

@@ -23,27 +23,31 @@ from odoo import models
 
 from odoo.addons.report_xlsx_helper.report.report_xlsx_format import FORMATS
 
+# The column order below is shared with views/outstanding_statement.p.xml and
+# with tests/test_outstanding_statement_currency.p.py, which asserts that the
+# two layouts agree. Change it in both places or neither:
+#
+#   Reference number | Date | Due Date | Description
+#   | Original in SEK | Remaining in SEK | Currency
+#   | Currency difference | Of which unrealised
+
 
 class OutstandingStatementXlsxVrtl(models.AbstractModel):
     """Mirror the HTML statement's column set in the XLSX export.
 
     OCA's XLSX layout is ``Reference / Date / Due Date / Description /
-    Original / Open Amount / Balance`` and it bypasses the QWeb template
-    entirely, so the Vertel *Reconciled* column that
-    ``views/outstanding_statement.xml`` adds to the HTML report is missing
-    from the spreadsheet. Reading the same statement in Excel therefore
-    gave a different picture than the PDF/HTML.
-
-    We keep OCA's column *order* (nothing shifts position) but turn the
-    *Open Amount* column into *Reconciled* and *Remaining*, and renumber the
-    following ``Balance`` column from 6 to 7.
+    Original / Open Amount / Balance`` — all three amounts in the transaction
+    currency — and it bypasses the QWeb template entirely. The Vertel
+    currency statement in ``views/outstanding_statement.p.xml`` shows the
+    amounts in the company currency with a currency code and a difference
+    column instead, so the spreadsheet has to follow or the same statement
+    says two different things depending on the export.
 
     Column values come from the lines prepared by
     ``report.partner_statement.outstanding_statement`` (see
-    ``report/outstanding_statement.py``): ``reconciled_amount`` is either
-    OCA's native Q3 column or, for rows that never pass through
-    ``_get_account_display_lines`` (prior/ending rows), derived in
-    ``_get_report_values``. ``open_amount`` is the signed remaining amount.
+    ``report/outstanding_statement.p.py``): ``original_amount``,
+    ``remaining_amount``, ``original_currency``, ``currency_difference`` and
+    ``unrealized_amount``.
     """
 
     _inherit = "report.p_s.report_outstanding_statement_xlsx"
@@ -59,7 +63,7 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
         would be lost. ``create_xlsx_report`` is the outermost hook we own, so
         the context is set here before anything else runs. The ``data``
         normalisation lives in ``_get_report_values`` (``outstanding_statement
-        .py``) so the same defaults cover every render path.
+        .p.py``) so the same defaults cover every render path.
         """
         ids = [getattr(obj, "id", obj) for obj in (docids or [])]
         if not isinstance(docids, (list, tuple)):
@@ -69,9 +73,6 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
         return super().create_xlsx_report(docids, data)
 
     def _get_currency_header_row_data(self, partner, currency, data):
-        # Same order as the QWeb table in views/outstanding_statement.xml:
-        # Reference, Date, Due Date, Description, Original, Reconciled,
-        # Remaining, Balance.
         return [
             {
                 "col_pos": col_pos,
@@ -84,10 +85,11 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
                     ("Datum", FORMATS["format_theader_yellow_center"]),
                     ("Förfallodatum", FORMATS["format_theader_yellow_center"]),
                     ("Beskrivning", FORMATS["format_theader_yellow_center"]),
-                    ("Ursprungligt", FORMATS["format_theader_yellow_center"]),
-                    ("Avstämt", FORMATS["format_theader_yellow_center"]),
-                    ("Kvarstående", FORMATS["format_theader_yellow_center"]),
-                    ("Saldo", FORMATS["format_theader_yellow_center"]),
+                    ("Ursprungligt i SEK", FORMATS["format_theader_yellow_center"]),
+                    ("Kvarstående i SEK", FORMATS["format_theader_yellow_center"]),
+                    ("Valuta", FORMATS["format_theader_yellow_center"]),
+                    ("Valutadifferens", FORMATS["format_theader_yellow_center"]),
+                    ("Varav orealiserad", FORMATS["format_theader_yellow_center"]),
                 ]
             )
         ]
@@ -105,10 +107,11 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
         elif ref and ref not in name_to_show:
             name_to_show = ref
 
-        # Every row produced by _get_report_values carries these two keys;
-        # .get() keeps the export alive if a future OCA row type slips in.
-        reconciled = line.get("reconciled_amount", 0.0)
-        remaining = line.get("open_amount", 0.0)
+        # Every row produced by _get_report_values carries these keys; .get()
+        # keeps the export alive if a future OCA row type slips in. A blank
+        # cell must stay blank: writing 0.0 would claim a currency
+        # difference where there is none.
+        unrealized = line.get("unrealized_amount")
 
         return [
             {
@@ -122,17 +125,41 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
                     (line.get("date") or "", format_tcell_date_left),
                     (line.get("date_maturity") or "", format_tcell_date_left),
                     (name_to_show, format_distributed),
-                    (line.get("amount") or 0.0, current_money_format),
-                    (reconciled, current_money_format),
-                    (remaining, current_money_format),
-                    (line.get("balance") or 0.0, current_money_format),
+                    (line.get("original_amount") or 0.0, current_money_format),
+                    (line.get("remaining_amount") or 0.0, current_money_format),
+                    (line.get("original_currency") or "", format_tcell_left),
+                    (line.get("currency_difference") or 0.0, current_money_format),
+                    (
+                        unrealized if unrealized is not False else "",
+                        current_money_format,
+                    ),
                 ]
             )
         ]
 
     def _get_currency_footer_row_data(self, partner, currency, data):
-        # OCA writes the ending balance in column 6; with the extra column
-        # it moves to 7 so the figure stays under "Balance".
+        """Sum the four amount columns and list the currencies in the section.
+
+        The currency column is a list of codes, not a number, so it is joined
+        the same way the QWeb footer joins it.
+        """
+        currency_data = (
+            data.get("data", {})
+            .get(partner.id, {})
+            .get("currencies", {})
+            .get(currency.id, {})
+        )
+        lines = currency_data.get("lines") or []
+        currencies = sorted({
+            line.get("original_currency")
+            for line in lines
+            if line.get("original_currency")
+        })
+        unrealized = [
+            line.get("unrealized_amount")
+            for line in lines
+            if line.get("unrealized_amount") is not False
+        ]
         return [
             {
                 "col_pos": 2,
@@ -141,19 +168,44 @@ class OutstandingStatementXlsxVrtl(models.AbstractModel):
                 "args": ("Slutsumma", FORMATS["format_tcell_left"]),
             },
             {
+                "col_pos": 4,
+                "sheet_func": "write",
+                "args": (
+                    sum(line.get("original_amount") or 0.0 for line in lines),
+                    FORMATS["current_money_format"],
+                ),
+            },
+            {
+                "col_pos": 5,
+                "sheet_func": "write",
+                "args": (
+                    sum(line.get("remaining_amount") or 0.0 for line in lines),
+                    FORMATS["current_money_format"],
+                ),
+            },
+            {
+                "col_pos": 6,
+                "sheet_func": "write",
+                "args": (", ".join(currencies), FORMATS["format_tcell_left"]),
+            },
+            {
                 "col_pos": 7,
                 "sheet_func": "write",
                 "args": (
-                    data.get("data", {})
-                    .get(partner.id, {})
-                    .get("currencies", {})
-                    .get(currency.id, {})
-                    .get("amount_due", 0.0),
+                    sum(line.get("currency_difference") or 0.0 for line in lines),
+                    FORMATS["current_money_format"],
+                ),
+            },
+            {
+                "col_pos": 8,
+                "sheet_func": "write",
+                "args": (
+                    sum(unrealized) if unrealized else 0.0,
                     FORMATS["current_money_format"],
                 ),
             },
         ]
 
     def _size_columns(self, sheet, data):
-        for i in range(8):
+        for i in range(9):
             sheet.set_column(0, i, 20)

@@ -15,10 +15,13 @@
                 </xpath>
                 <field name="email" position="after">
                     <field name="api_contact_integration" options="{&quot;no_open&quot;: True}"/>
-                </field >
+                </field>
             </field>
         </record>
+    </data>
+    <!-- #endif -->
 
+    <data>
         <record id="res_partner_bank_form_view_inherit" model="ir.ui.view">
             <field name="name">res.partner.bank.form.inherit</field>
             <field name="model">res.partner.bank</field>
@@ -30,10 +33,11 @@
                     </header>
                 </xpath>
                 <field name="acc_number" position="after">
-                    <field name="account_uuid"/>
+                    <field name="account_uuid" readonly="1"/>
+                    <field name="enable_banking_api_partner_id"
+                           options="{&quot;no_open&quot;: True}"/>
                 </field>
             </field>
         </record>
     </data>
-    <!-- #endif -->
 </odoo>

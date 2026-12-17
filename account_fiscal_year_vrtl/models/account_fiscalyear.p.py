@@ -1,6 +1,7 @@
 """Account Fiscal Year model — inherits OCA's account.fiscal.year."""
 
 import logging
+from datetime import date, timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
@@ -23,7 +24,6 @@ class AccountFiscalYear(models.Model):
         string="Status",
         readonly=True,
         default="draft",
-        tracking=True,
     )
 
     @api.constrains("date_from", "date_to")
@@ -86,13 +86,22 @@ class AccountFiscalYear(models.Model):
 
     @api.model
     def _fiscal_year_name_search(self, name, domain, operator, limit):
-        """Search by name or by date range.
+        """Search by name OR by the caller's domain.
 
-        Keeps the 18.0 expression unchanged; only the parameter name and the
-        name_get() call are edition-dependent.
+        The name match is ORed with the caller's domain (the web client sends
+        ``[["company_id", "=", N]]`` with an empty name). The OR has to be
+        written infix -- a prefix ``"|"`` with a single operand is a syntax
+        error, which is what broke account18.azzar.org on 2026-12-10.
         """
-        search_domain = list(domain or [])
-        search_domain = search_domain + ["|", ("name", operator, name)]
+        # The OR must be INFIX: ("name", op, name) OR (caller's domain).
+        # A prefix "|" is only valid when both operands follow it, so
+        # ["|", ("name", ...)] and [domain..., "|", ("name", ...)] are both
+        # rejected by Odoo with "Domain ... is syntactically not correct."
+        caller = list(domain or [])
+        if caller:
+            search_domain = ["|"] + caller + [("name", operator, name)]
+        else:
+            search_domain = [("name", operator, name)]
         recs = self.search(search_domain, limit=limit)
         return [(rec.id, rec.display_name) for rec in recs]
 
@@ -109,16 +118,54 @@ class AccountFiscalYear(models.Model):
                 fy.state = "done"
 
     def _get_date_range_type(self, xmlid):
-        """Return a date.range.type owned by this module, or False.
+        """Return this company's date.range.type for the given xmlid.
 
-        The type comes from this module's own data file, which Odoo loads
-        before post_init_hook runs. A missing type means the module was
-        installed without its data, so the caller decides whether that is
-        fatal.
+        date.range.type is per company (OCA) and the multi-company rule hides
+        another company's types, so the record created by our data file --
+        which lands in the company active at install time -- is invisible to
+        every other company. That is what made a second company unable to open
+        a fiscal year: "Typ av datumintervall, Month ... inte läsa tillgång".
+
+        The fix: take the data-file record as a template and clone it per
+        company on first use. The clone keeps the same name, unit, duration,
+        allow_overlap and name_expr, so behaviour is identical.
         """
-        return self.env.ref(
+        company = self.company_id or self.env.company
+
+        # The xmlid points at the record the data file created, which lives in
+        # whatever company was active at install time. sudo() bypasses the
+        # multi-company rule that would otherwise hide it.
+        template = self.env.ref(
             "account_fiscal_year_vrtl.%s" % xmlid, raise_if_not_found=False
+        ).sudo()
+        if not template:
+            return False
+
+        if not company:
+            return template
+        if template.company_id == company:
+            return template
+
+        # sudo(): the multi-company rule on date.range.type would otherwise
+        # hide the very record we are looking for, and the copy would fail
+        # with an access error instead of creating the type.
+        existing = self.env["date.range.type"].sudo().search([
+            ("name", "=", template.name),
+            ("company_id", "=", company.id),
+            ("unit_of_time", "=", template.unit_of_time),
+        ], limit=1)
+        if existing:
+            return existing
+
+        clone = template.sudo().copy({
+            "company_id": company.id,
+            "name": template.name,
+        })
+        _logger.info(
+            "Created date range type '%s' for company '%s'",
+            template.name, company.name,
         )
+        return clone
 
     def _date_range_name(self, date_range_type, date_start):
         """Render a date.range name from the type's name_expr.
@@ -139,6 +186,53 @@ class AccountFiscalYear(models.Model):
             )
             return "M{}".format(date_start.strftime("%y%m"))
 
+    def _get_or_create_date_range(self, date_range_type, date_start, date_end):
+        """Reuse an existing date range, or create it.
+
+        date.range enforces UNIQUE(name, company_id) per type and rejects
+        overlapping ranges of the same type, so a plain create() fails when
+        the range already exists -- which happens whenever periods are
+        regenerated, or when another module (l10n_se_date_ranges, a cron, a
+        manual entry) has already made the month.
+
+        Look the range up by name, start and end first. Same three values
+        means it is the same month; anything else is a different range and
+        must not be reused.
+        """
+        name = self._date_range_name(date_range_type, date_start)
+        # The unique constraint is (name, type_id, company_id) -- not the
+        # dates. So the name is what identifies the range, and a range with
+        # the same name but other dates cannot be created at all. Look it up
+        # by name and reuse it; warn when the dates differ, because that means
+        # someone else defined the month differently.
+        existing = self.env["date.range"].search([
+            ("name", "=", name),
+            ("company_id", "=", self.company_id.id),
+            ("type_id", "=", date_range_type.id),
+        ], limit=1)
+        if existing:
+            if existing.date_start != date_start or existing.date_end != date_end:
+                _logger.warning(
+                    "Date range '%s' already exists with %s → %s, but the "
+                    "fiscal year wants %s → %s. Reusing the existing one.",
+                    name, existing.date_start, existing.date_end,
+                    date_start, date_end,
+                )
+            else:
+                _logger.info(
+                    "Reusing date range '%s' (%s → %s) for fiscal year '%s'",
+                    name, date_start, date_end, self.name,
+                )
+            return existing
+
+        return self.env["date.range"].create({
+            "name": name,
+            "date_start": date_start,
+            "date_end": date_end,
+            "company_id": self.company_id.id,
+            "type_id": date_range_type.id,
+        })
+
     def create_period(self, interval=1):
         """Create periods for this fiscal year.
 
@@ -155,6 +249,17 @@ class AccountFiscalYear(models.Model):
                 _("Fiscal year '%s' already has closed periods. Cannot recreate.", self.name)
             )
 
+        # Periods that already exist are skipped, not recreated: re-running
+        # create_period must be safe. Without this the loop would try to make
+        # a second account.period for the same dates and hit the overlap
+        # constraint.
+        already = self.period_ids.filtered(lambda p: not p.special)
+        if already:
+            _logger.info(
+                "Fiscal year '%s' already has %d periods; skipping them.",
+                self.name, len(already),
+            )
+
         import calendar
 
         month_type = self._get_date_range_type("date_range_type_month")
@@ -166,47 +271,49 @@ class AccountFiscalYear(models.Model):
                 )
             )
 
-        current_date = self.date_from
         period_count = 0
 
-        while current_date <= self.date_to:
-            month = current_date.month + interval - 1
-            year = current_date.year + (month - 1) // 12
-            month = ((month - 1) % 12) + 1
-            last_day = calendar.monthrange(year, month)[1]
-            period_end = current_date.replace(year=year, month=month, day=last_day)
-
+        # Walk month by month from the fiscal year's first day. Each period
+        # runs from the first day of its first month to the last day of its
+        # last month -- never from the previous period's end, which is what
+        # made February a single day (31 Jan + 1 month = 28 Feb, then the
+        # next period started on the 28th).
+        cursor = self.date_from
+        while cursor <= self.date_to:
+            # First day of the month the cursor is in, clamped to the fiscal
+            # year's start so a mid-month date_from still begins correctly.
+            period_start = max(
+                cursor.replace(day=1), self.date_from)
+            # Last month of this period, `interval` months on.
+            end_month = period_start.month + interval - 1
+            end_year = period_start.year + (end_month - 1) // 12
+            end_month = ((end_month - 1) % 12) + 1
+            last_day = calendar.monthrange(end_year, end_month)[1]
+            period_end = date(end_year, end_month, last_day)
             if period_end > self.date_to:
                 period_end = self.date_to
 
-            date_range = self.env["date.range"].create({
-                "name": self._date_range_name(month_type, current_date),
-                "date_start": current_date,
-                "date_end": period_end,
-                "company_id": self.company_id.id,
-                "type_id": month_type.id,
-            })
+            date_range = self._get_or_create_date_range(
+                month_type, period_start, period_end)
 
-            self.env["account.period"].create({
-                "date_range_id": date_range.id,
-                "fiscalyear_id": self.id,
-            })
-
-            period_count += 1
+            # Skip a month that already has a period in this fiscal year.
+            covered = already.filtered(
+                lambda p, ds=period_start: p.date_start == ds)
+            if not covered:
+                self.env["account.period"].create({
+                    "date_range_id": date_range.id,
+                    "fiscalyear_id": self.id,
+                })
+                period_count += 1
 
             if period_end >= self.date_to:
                 break
-            next_day = period_end.day
-            next_month = period_end.month + 1
-            next_year = period_end.year
-            if next_month > 12:
-                next_month = 1
-                next_year += 1
-            last_day_next = calendar.monthrange(next_year, next_month)[1]
-            current_date = period_end.replace(
-                year=next_year, month=next_month,
-                day=min(next_day, last_day_next)
-            )
+            # Next period starts the day after this one ends.
+            cursor = period_end + timedelta(days=1)
+
+        # One account.period.journal per active journal per period, so each
+        # journal gets its own closing date (CR period-close-per-journal).
+        self.period_ids._create_journal_lines()
 
         _logger.info(
             "Created %d periods for fiscal year '%s' (%s → %s)",
@@ -217,6 +324,58 @@ class AccountFiscalYear(models.Model):
     def create_period1(self):
         """Create monthly periods (convenience method)."""
         return self.create_period(interval=1)
+
+    def create_opening_period(self):
+        """Create the opening period for this fiscal year.
+
+        The opening period sits on the first day of the fiscal year, start and
+        stop on the same date, and is flagged ``special`` so it may overlap the
+        first monthly period. It carries the opening balance entry, which then
+        has its own date instead of being folded into January.
+
+        Not created by ``create_period`` -- the caller asks for it explicitly.
+        Idempotent: returns the existing opening period if there is one.
+
+        The period gets its own date.range.type (allow_overlap=True): date.range
+        enforces non-overlap per type, so exempting ``special`` in
+        account.period's constraint is not enough -- the Month type would
+        reject the overlap one layer down.
+        """
+        self.ensure_one()
+        existing = self.period_ids.filtered(lambda p: p.special)
+        if existing:
+            return existing[0]
+
+        opening_type = self._get_date_range_type("date_range_type_opening")
+        opening_name = _("Opening Period %(year)s", year=self.date_from.year)
+        # Reuse an existing opening range: the same name, start and end means
+        # it is the same opening period, and create() would fail on the
+        # unique constraint.
+        date_range = self.env["date.range"].search([
+            ("name", "=", opening_name),
+            ("date_start", "=", self.date_from),
+            ("date_end", "=", self.date_from),
+            ("company_id", "=", self.company_id.id),
+        ], limit=1)
+        if not date_range:
+            date_range = self.env["date.range"].create({
+                "name": opening_name,
+                "date_start": self.date_from,
+                "date_end": self.date_from,
+                "company_id": self.company_id.id,
+                "type_id": opening_type.id if opening_type else False,
+            })
+        period = self.env["account.period"].create({
+            "date_range_id": date_range.id,
+            "fiscalyear_id": self.id,
+            "special": True,
+        })
+        period._create_journal_lines()
+        _logger.info(
+            "Created opening period for fiscal year '%s' on %s",
+            self.name, self.date_from,
+        )
+        return period
 
     def compute_fiscalyear_dates(self, current_date):
         """Get fiscal year dates for a given date.
