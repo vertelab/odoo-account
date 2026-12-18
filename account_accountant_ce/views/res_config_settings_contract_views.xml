@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Avtals-blocket i Inställningar — en EGEN vy, inte en del av
+        res_config_settings_views.xml.
+
+        OCA/contract monterar ett tomt <block title="Contract" name="contract"/>
+        (contract/views/res_config_settings.xml). contract_line_successor fyller
+        det. Men contract är en VALFRI modul (klonad ur contract.repo, inte
+        installerad), så en <xpath expr="//block[@name='contract']"> i den
+        vanliga vyn fäller hela modulen:
+
+            Element '<xpath expr="//block[@name='contract']">' cannot be
+            located in parent view
+
+        Den här vyn laddas därför av hooks._load_contract_settings_view() —
+        bara när contract finns i ir_module_module. Samma princip som
+        OPTIONAL_MENUS: en xmlid från en modul som inte är installerad får
+        aldrig stå i data.
+    -->
+    <record id="res_config_settings_view_form_contract" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.account.accountant.ce.contract</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='contract']" position="inside">
+                <setting id="contract_line_successor_setting"
+                         string="New Line on Renewal"
+                         help="Create a new contract line on renewal and link it to the original as successor, instead of extending the end date.">
+                    <field name="module_contract_line_successor"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

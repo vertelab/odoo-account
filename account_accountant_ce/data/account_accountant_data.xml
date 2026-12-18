@@ -32,25 +32,14 @@
     <!-- No menuitem for menu_accounting: the root is renamed in place. -->
 
     <!--
-        Employee Expenses under Vendors, one step below Enable Banking
-        Payments.
-
-        hr_expense (core) declares it with sequence 22. That collides with
-        account_enablebanking's payment menu, which this module moves to 22
-        in hooks.OPTIONAL_MENUS. Pushing Employee Expenses to 23 gives the
-        three payment entries a stable order:
-
-            Payments (20) -> Payment Orders (21) -> Enable Banking Payments
-            (22) -> Employee Expenses (23)
-
-        A <record> is enough here (unlike the optional modules): hr_expense
-        is core and always installed, so _test_xml_id() always resolves it.
+        Employee Expenses (hr_expense) flyttas av hooks.OPTIONAL_MENUS, inte
+        här. hr_expense är core men INTE alltid installerad: den är inget
+        beroende till denna modul, så ett <record> med
+        id="hr_expense.menu_hr_expense_account_employee_expenses" kraschar
+        med ParseError när hr_expense inte är installerad (mätt i grinden
+        2026-12-17). OPTIONAL_MENUS slår upp xmlid:en med
+        raise_if_not_found=False och hoppar över den när modulen saknas.
     -->
-    <record id="hr_expense.menu_hr_expense_account_employee_expenses"
-            model="ir.ui.menu">
-        <field name="parent_id" ref="account.menu_finance_payables"/>
-        <field name="sequence">23</field>
-    </record>
 
 
     <!--

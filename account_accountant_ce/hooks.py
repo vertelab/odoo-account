@@ -271,3 +271,60 @@ def post_init_hook(env_or_cr, registry=None):
         env = env_or_cr
     reparent_optional_menus(env.cr)
     check_hidden_root_menus(env)
+    load_contract_settings_view(env)
+
+
+def load_contract_settings_view(env):
+    """Ladda avtals-blocket i Inställningar — bara om contract finns.
+
+    Vyn `res_config_settings_view_form_contract` innehåller en
+    <xpath expr="//block[@name='contract']"> mot OCA/contract:s vy. contract är
+    en VALFRI modul (klonad, inte installerad), så vyn får inte stå i
+    manifestets `data:` — då fäller xpath:en hela modulen:
+
+        Element '<xpath expr="//block[@name='contract']">' cannot be located
+        in parent view
+
+    Samma princip som OPTIONAL_MENUS: en xmlid från en modul som inte är
+    installerad får aldrig stå i data. Här laddas vyn i stället med
+    `_load_records`, som körs efter att modulens data är på plats.
+
+    Idempotent: vyn har ett xmlid, så en andra körning uppdaterar samma rad.
+    """
+    if not env["ir.module.module"].search_count(
+            [("name", "=", "contract"), ("state", "=", "installed")]):
+        return False
+    contract_view = env.ref("contract.res_config_settings_view_form",
+                            raise_if_not_found=False)
+    if not contract_view:
+        # contract är installerad men vyn finns inte (annan version av OCA/contract).
+        _logger.warning(
+            "account_accountant_ce: contract is installed but its settings "
+            "view is missing — the contract block is left out")
+        return False
+    env["ir.ui.view"]._load_records([{
+        "xml_id": "account_accountant_ce.res_config_settings_view_form_contract",
+        "values": {
+            "name": "res.config.settings.view.form.inherit.account.accountant.ce.contract",
+            "model": "res.config.settings",
+            "inherit_id": "account.res_config_settings_view_form",
+            "arch": _contract_settings_arch(),
+        },
+    }], update=True)
+    return True
+
+
+def _contract_settings_arch():
+    """Arch för avtals-blocket — samma innehåll som den gamla xpath:en."""
+    return (
+        '<data>'
+        '<xpath expr="//block[@name=\'contract\']" position="inside">'
+        '<setting id="contract_line_successor_setting"'
+        ' string="New Line on Renewal"'
+        ' help="Create a new contract line on renewal and link it to the'
+        ' original as successor, instead of extending the end date.">'
+        '<field name="module_contract_line_successor"/>'
+        '</setting>'
+        '</xpath>'
+        '</data>'
+    )

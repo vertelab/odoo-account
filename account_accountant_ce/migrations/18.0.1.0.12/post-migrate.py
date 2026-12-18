@@ -95,6 +95,7 @@ def migrate(cr, version):
     from odoo.addons.account_accountant_ce.hooks import (
         reparent_optional_menus,
         check_hidden_root_menus,
+        load_contract_settings_view,
     )
     env = api.Environment(cr, SUPERUSER_ID, {})
     _migrate_legacy_root(env)
@@ -105,3 +106,4 @@ def migrate(cr, version):
             "account_accountant_ce: reparented optional menus: %s",
             ", ".join(moved))
     check_hidden_root_menus(env)
+    load_contract_settings_view(env)
