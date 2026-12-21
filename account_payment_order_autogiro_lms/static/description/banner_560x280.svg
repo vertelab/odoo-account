@@ -139,7 +139,12 @@
        style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:15px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        x="319.77063"
        y="153.03708"
-       id="text2039"><tspan sodipodi:role="line" x="319.77063" y="153.03708" style="font-size:15px;text-anchor:middle;fill:#ffffff">odoo-account</tspan><tspan
+       id="text2039"><tspan
+         sodipodi:role="line"
+         id="tspan2037"
+         x="319.77063"
+         y="153.03708"
+         style="stroke-width:1px">odoo-account</tspan><tspan
          sodipodi:role="line"
          x="319.77063"
          y="171.78708"
@@ -155,12 +160,12 @@
        y="131.30089" />
     <text
        xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:26.6667px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:end;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:end;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:20.4167px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:end;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:end;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        x="518.0"
        y="77.2"
        id="text2035"
        inkscape:export-xdpi="92"
-       inkscape:export-ydpi="92"><tspan sodipodi:role="line" x="518.0" y="75.0" style="font-size:23px;text-anchor:middle;fill:#ffffff">Account Payment Order</tspan><tspan sodipodi:role="line" x="518.0" y="103.0" style="font-size:23px;text-anchor:middle;fill:#ffffff">&amp; Autogiro Training</tspan></text>
+       inkscape:export-ydpi="92"><tspan sodipodi:role="line" x="518.0" y="77.2" style="font-size:20.4167px;text-anchor:end;fill:#000000">Account Payment Order &amp;</tspan><tspan sodipodi:role="line" x="518.0" y="102.72" style="font-size:20.4167px;text-anchor:end;fill:#000000">Autogiro Training (LMS)</tspan></text>
     <flowRoot
        xml:space="preserve"
        id="flowRoot844"

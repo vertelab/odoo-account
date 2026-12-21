@@ -85,12 +85,12 @@
        style="stroke-width:4.60939169" />
     <text
        xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:18.5px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:17.25px;line-height:125%;font-family:Ubuntu;-inkscape-font-specification:'Ubuntu, Normal';text-align:start;letter-spacing:0px;word-spacing:0px;writing-mode:lr-tb;text-anchor:start;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        x="70.0"
        y="81.734192"
        id="text2035"
        inkscape:export-xdpi="92"
-       inkscape:export-ydpi="92"><tspan sodipodi:role="line" x="70.0" y="71.5" style="font-size:15.5px;text-anchor:middle;fill:#ffffff">Account</tspan><tspan sodipodi:role="line" x="70.0" y="93.7" style="font-size:15.5px;text-anchor:middle;fill:#ffffff">Payment Order</tspan><tspan sodipodi:role="line" x="70.0" y="115.9" style="font-size:15.5px;text-anchor:middle;fill:#ffffff">&amp; Autogiro LMS</tspan></text>
+       inkscape:export-ydpi="92"><tspan sodipodi:role="line" x="70.0" y="72.75" style="font-size:17.25px;text-anchor:middle;fill:#ffffff">Payment Order</tspan><tspan sodipodi:role="line" x="70.0" y="93.45" style="font-size:17.25px;text-anchor:middle;fill:#ffffff">&amp; Autogiro</tspan><tspan sodipodi:role="line" x="70.0" y="114.15" style="font-size:17.25px;text-anchor:middle;fill:#ffffff">Training (LMS)</tspan></text>
     <image
        width="29.0"
        height="29.0"
