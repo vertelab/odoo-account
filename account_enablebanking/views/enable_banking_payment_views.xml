@@ -85,7 +85,7 @@
     <menuitem
         id="menu_enable_banking_payment"
         name="Enable Banking Payments"
-        parent="account.menu_finance"
+        parent="account.menu_finance_payables"
         action="action_enable_banking_payment"
-        sequence="45"/>
+        sequence="22"/>
 </odoo>

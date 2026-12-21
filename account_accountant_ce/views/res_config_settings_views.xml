@@ -171,28 +171,6 @@
                 </setting>
             </xpath>
 
-            <!-- ── Avtal ──────────────────────────────────────────── -->
-            <!--
-                OCA's contract view mounts an EMPTY block:
-                    <block title="Contract" name="contract"/>
-                (OCA/contract contract/views/res_config_settings.xml).
-                contract_line_successor fills it, and accounting_core.repo
-                now includes contract.repo — but that module is optional, so
-                on an install without it the block is a heading with nothing
-                under it.
-
-                Checked before adding: the module exists in ir_module_module,
-                otherwise this field would crash the Settings page in
-                onWillStart (see the guard in models/res_config_settings.py).
-            -->
-            <xpath expr="//block[@name='contract']" position="inside">
-                <setting id="contract_line_successor_setting"
-                         string="New Line on Renewal"
-                         help="Create a new contract line on renewal and link it to the original as successor, instead of extending the end date.">
-                    <field name="module_contract_line_successor"/>
-                </setting>
-            </xpath>
-
             <!-- ── Verifieringskedja ──────────────────────────────── -->
             <!--
                 Core's help text says only "Activate Audit Trail" and the

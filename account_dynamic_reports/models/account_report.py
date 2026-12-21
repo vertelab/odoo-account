@@ -525,14 +525,17 @@ class AccountReport(models.Model):
                 conditions.append("aml.date %s %%s" % operator)
                 params.append(value)
         where = " AND ".join(conditions)
+        # code_store is a jsonb map keyed by company id ('1', '2', '4', ...).
+        # Reading a hardcoded '1' returns NULL for every account of any other
+        # company, which silently turns the whole report into zeros.
         try:
             self.env.cr.execute(f"""
-                SELECT aa.{code_field}->>'1' AS code, SUM(aml.balance) AS balance
+                SELECT aa.{code_field}->>%s AS code, SUM(aml.balance) AS balance
                   FROM account_move_line aml
                   JOIN account_account aa ON aa.id = aml.account_id
                  WHERE {where}
-                 GROUP BY aa.{code_field}
-            """, params)
+                 GROUP BY aa.{code_field}->>%s
+            """, [str(company_id)] + params + [str(company_id)])
             rows = self.env.cr.fetchall()
         except Exception as exc:
             # A shared map feeds every line at once. Silently returning {} would

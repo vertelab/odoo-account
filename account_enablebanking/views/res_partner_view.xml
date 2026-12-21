@@ -5,13 +5,16 @@
             <field name="model">res.partner</field>
             <field name="inherit_id" ref="base.view_partner_form"/>
             <field name="arch" type="xml">
-                <!-- Anchored on the VAT field inside the "Sales & Purchase"
-                     group. The previous anchor (category_id) sits in the
-                     company/individual switch area and is what broke the view
-                     the first time it was enabled. -->
-                <field name="vat" position="after">
-                    <field name="is_enable_banking_api"/>
-                </field>
+                <!-- The switch sits in its own group above the notebook.
+                     The old anchor (vat) ends up inside base_vat's
+                     vat_vies_container div, and Odoo only draws a label for
+                     fields that are direct group children — so the checkbox
+                     showed up without any text at all. -->
+                <xpath expr="//notebook" position="before">
+                    <group name="enable_banking_group" string="Enable Banking">
+                        <field name="is_enable_banking_api"/>
+                    </group>
+                </xpath>
 
                 <xpath expr="//notebook" position="inside">
                     <page string="Enable Banking"

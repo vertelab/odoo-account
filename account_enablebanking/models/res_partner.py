@@ -14,7 +14,12 @@ class AccountEnableBankingPartner(models.Model):
     _inherit = 'res.partner'
     _description = 'Enable Banking API credentials per partner'
 
-    is_enable_banking_api = fields.Boolean("Enable Enablebanking API")
+    is_enable_banking_api = fields.Boolean(
+        "Enable Banking API",
+        help="Tick this to let this contact hold the Enable Banking API "
+             "credentials. Fill in API URL, Application ID, Redirect URL and "
+             "the private key (.pem) on the Enable Banking tab.",
+    )
     enable_banking_api_url = fields.Char(
         "API URL", default="https://api.enablebanking.com"
     )
