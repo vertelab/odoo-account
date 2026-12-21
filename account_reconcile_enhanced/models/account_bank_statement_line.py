@@ -97,9 +97,39 @@ class AccountBankStatementLine(models.Model):
                         "tax_repartition_line_id": vals.get("tax_repartition_line_id"),
                         "group_tax_id": vals.get("group_tax_id"),
                         "analytic_distribution": vals.get("analytic_distribution"),
+                        # Tag the payload with its invoice so EPD lines from
+                        # several invoice lines can be aggregated per invoice.
+                        "epd_move_id": invoice.id,
                     }
                 )
         return lines
+
+    def _aggregate_epd_lines(self, epd_lines):
+        """Aggregate EPD payload rows across invoice lines.
+
+        ``_get_epd_lines`` runs once per matched invoice line, so an invoice
+        with several EPD-eligible lines yields one discount row and one tax row
+        *per line*. They must be combined into one row per (invoice, account,
+        tax/repartition) so the reconciliation shows a single discount row and a
+        single tax row for the whole invoice.
+        """
+        grouped = {}
+        order = []
+        for line in epd_lines:
+            key = (
+                line.get("epd_move_id"),
+                tuple(line.get("account_id") or ()),
+                line.get("tax_repartition_line_id"),
+                tuple(line.get("tax_ids") or ()),
+            )
+            if key not in grouped:
+                grouped[key] = dict(line)
+                order.append(key)
+                continue
+            acc = grouped[key]
+            for field in ("balance", "debit", "credit", "amount", "net_amount"):
+                acc[field] = (acc.get(field) or 0.0) + (line.get(field) or 0.0)
+        return [grouped[k] for k in order]
 
     def _get_reconcile_line(
         self,
@@ -196,28 +226,34 @@ class AccountBankStatementLine(models.Model):
             )
             for v in data
         )
-        expanded = []
+        # Collect every EPD payload across the counterpart rows and aggregate
+        # them per (invoice, account, tax/repartition) BEFORE expanding, so an
+        # invoice with several EPD-eligible lines yields one discount row and
+        # one tax row instead of one set per invoice line.
+        all_epd = []
+        base_rows = []
         for line_vals in data:
             if line_vals.get("kind") == "suspense":
-                expanded.append(line_vals)
+                base_rows.append(line_vals)
                 continue
             line_vals = dict(line_vals)
-            epd_lines = line_vals.pop("epd_lines", None) or []
-            expanded.append(line_vals)
-            for epd_line in epd_lines:
-                key = (
-                    tuple(epd_line.get("account_id") or ()),
-                    round(epd_line.get("debit") or 0.0, 6),
-                    round(epd_line.get("credit") or 0.0, 6),
-                )
-                if present[key] > 0:
-                    # Already sent as a regular row; adding it would double it.
-                    present[key] -= 1
-                    continue
-                epd_line = dict(epd_line)
-                epd_line["kind"] = "other"
-                epd_line["counterpart_line_ids"] = None
-                expanded.append(epd_line)
+            all_epd.extend(line_vals.pop("epd_lines", None) or [])
+            base_rows.append(line_vals)
+        expanded = list(base_rows)
+        for epd_line in self._aggregate_epd_lines(all_epd):
+            key = (
+                tuple(epd_line.get("account_id") or ()),
+                round(epd_line.get("debit") or 0.0, 6),
+                round(epd_line.get("credit") or 0.0, 6),
+            )
+            if present[key] > 0:
+                # Already sent as a regular row; adding it would double it.
+                present[key] -= 1
+                continue
+            epd_line = dict(epd_line)
+            epd_line["kind"] = "other"
+            epd_line["counterpart_line_ids"] = None
+            expanded.append(epd_line)
         return super()._recompute_suspense_line(
             expanded, reconcile_auxiliary_id, manual_reference
         )
@@ -245,19 +281,20 @@ class AccountBankStatementLine(models.Model):
             for v in data
         )
         prepared = []
+        all_epd = []
         for line_vals in data:
             line_vals = dict(line_vals)
-            epd_lines = line_vals.pop("epd_lines", None) or []
+            all_epd.extend(line_vals.pop("epd_lines", None) or [])
             prepared.append(line_vals)
-            for epd_line in epd_lines:
-                key = (
-                    tuple(epd_line.get("account_id") or ()),
-                    round(epd_line.get("debit") or 0.0, 6),
-                    round(epd_line.get("credit") or 0.0, 6),
-                )
-                if present[key] > 0:
-                    # Already sent as a regular row; adding it would double it.
-                    present[key] -= 1
-                    continue
-                prepared.append(epd_line)
+        for epd_line in self._aggregate_epd_lines(all_epd):
+            key = (
+                tuple(epd_line.get("account_id") or ()),
+                round(epd_line.get("debit") or 0.0, 6),
+                round(epd_line.get("credit") or 0.0, 6),
+            )
+            if present[key] > 0:
+                # Already sent as a regular row; adding it would double it.
+                present[key] -= 1
+                continue
+            prepared.append(epd_line)
         return super()._reconcile_bank_line_edit(prepared)
