@@ -297,4 +297,52 @@ class AccountBankStatementLine(models.Model):
                 present[key] -= 1
                 continue
             prepared.append(epd_line)
-        return super()._reconcile_bank_line_edit(prepared)
+        result = super()._reconcile_bank_line_edit(prepared)
+        self._vat_settle_if_1630(prepared)
+        return result
+
+    def _reconcile_bank_line_keep(self, data):
+        result = super()._reconcile_bank_line_keep(data)
+        self._vat_settle_if_1630(data)
+        return result
+
+    def _vat_settle_if_1630(self, data):
+        """Move the VAT debt 2650 -> 1630 when a bank line is reconciled
+        against the tax account 1630 (Skattekonto).
+
+        Swedish bookkeeping: the VAT debt sits on 2650 (Redovisningskonto för
+        moms) until it is paid; 1630 must be reconciled against 1930 (bank).
+        When the reconciliation hits account 1630 we create the 2650 -> 1630
+        transfer (idempotent, linked to the VAT declaration) so the 1630 debt
+        is offset by the bank payment.
+        """
+        if "account.vat.declaration" not in self.env:
+            return
+        account_ids = []
+        for line_vals in data:
+            account = line_vals.get("account_id")
+            if account and isinstance(account, (list, tuple)) and account[0]:
+                account_ids.append(account[0])
+        if not account_ids:
+            return
+        tax_account = self.env["account.account"].search(
+            [
+                ("company_ids", "in", [self.company_id.id]),
+                ("code", "=", "1630"),
+            ],
+            limit=1,
+        )
+        if not tax_account or tax_account.id not in account_ids:
+            return
+        declaration = self.env["account.vat.declaration"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("skattekonto_move_id", "=", False),
+                ("state", "in", ["confirmed", "done"]),
+            ],
+            order="date_stop desc",
+        )
+        # ``vat_momsbetala`` is a non-stored computed field, so filter in Python.
+        declaration = declaration.filtered(lambda d: d.vat_momsbetala)[:1]
+        if declaration:
+            declaration._create_tax_account_transfer()
