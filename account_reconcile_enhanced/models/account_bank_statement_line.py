@@ -115,12 +115,19 @@ class AccountBankStatementLine(models.Model):
         """
         grouped = {}
         order = []
+
+        def _hashable(value):
+            # Odoo sometimes returns many2one values as [id, name] lists.
+            if isinstance(value, (list, tuple)):
+                return tuple(_hashable(v) for v in value)
+            return value
+
         for line in epd_lines:
             key = (
                 line.get("epd_move_id"),
-                tuple(line.get("account_id") or ()),
-                line.get("tax_repartition_line_id"),
-                tuple(line.get("tax_ids") or ()),
+                _hashable(line.get("account_id")),
+                _hashable(line.get("tax_repartition_line_id")),
+                _hashable(line.get("tax_ids")),
             )
             if key not in grouped:
                 grouped[key] = dict(line)
