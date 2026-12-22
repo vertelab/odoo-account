@@ -42,7 +42,6 @@ class EnableBankingApiMixin(models.AbstractModel):
 
         :raises ValidationError: when no company with credentials is found.
         """
-        companies = self.env["res.company"]
         if len(self) == 1:
             company = self.company_id if "company_id" in self._fields else False
             if company and company.enable_banking_application_id:

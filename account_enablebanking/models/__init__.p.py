@@ -7,3 +7,4 @@ from . import res_bank
 # #endif
 from . import res_company
 from . import enable_banking_payment
+from . import enable_banking_sync

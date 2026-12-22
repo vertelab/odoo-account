@@ -520,6 +520,7 @@ class EnableBanking(models.TransientModel):
                 partner_bank = self.env["res.partner.bank"].create(values)
             synced |= partner_bank
         self._sync_account_journals(synced)
+        self._enable_banking_start_backfill(synced)
 
     def _sync_account_journals(self, accounts):
         """Give every synced account a bank journal, with unique codes."""
@@ -545,6 +546,34 @@ class EnableBanking(models.TransientModel):
                     "currency_id": currency.id,
                 }
             )
+
+    def _enable_banking_start_backfill(self, accounts):
+        """Queue the backfill months and wake its cron.
+
+        Runs when the bank has been authorised for the first time: the journals
+        exist and the fiscal year's periods can be queued. The cron fetches
+        ONE month per run, so the commit happens when that run ends.
+        """
+        Sync = self.env["enable.banking.sync"]
+        Journal = self.env["account.journal"]
+        if not accounts:
+            return
+        journals = Journal.search([("bank_account_id", "in", accounts.ids)])
+        queued = Sync.browse()
+        for journal in journals:
+            queued |= Sync._enable_banking_queue_periods(journal)
+        if not queued:
+            return
+        cron = self.env.ref(
+            "account_enablebanking.enable_banking_backfill",
+            raise_if_not_found=False,
+        )
+        if cron and not cron.active:
+            cron.active = True
+        _logger.info(
+            "Enable Banking backfill queued: %s period(s) for %s journal(s)",
+            len(queued), len(journals),
+        )
 
     def _sync_account_journal(self, account):
         """Create a journal for a synced bank account, if there is none."""

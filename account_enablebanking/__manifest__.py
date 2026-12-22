@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Enable Banking API',
-    'version': '1.2.0',
+    'version': '1.2.3',
     'summary': 'Imports bank transactions through the Enable Banking API.',
     'category': 'Accounting',
     'description': '''
