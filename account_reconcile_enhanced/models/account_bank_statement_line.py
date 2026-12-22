@@ -341,7 +341,37 @@ class AccountBankStatementLine(models.Model):
         )
         if not tax_account or tax_account.id not in account_ids:
             return
-        declaration = self.env["account.vat.declaration"].search(
+        declaration = self._vat_declaration_for_reconcile(data, tax_account)
+        if not declaration:
+            return
+        if not declaration.skattekonto_move_id:
+            declaration._create_tax_account_transfer()
+        transfer = declaration.skattekonto_move_id
+        if transfer:
+            self._vat_reconcile_settlement(declaration, transfer)
+
+    def _vat_declaration_for_reconcile(self, data, tax_account):
+        """Find the VAT declaration whose 1630 transfer line was reconciled.
+
+        Two flows exist:
+        * new flow (after T/10931 follow-up): the transfer is created when the
+          bank line is reconciled against 1630, so the declaration still has no
+          ``skattekonto_move_id`` and is found by that (plus an outstanding
+          VAT amount);
+        * old flow: the transfer already existed at declaration time, so it is
+          found via the reconciled counterpart line on 1630
+          (``move_id.vat_declaration_id``).
+        """
+        counterpart_ids = []
+        for line_vals in data:
+            counterpart_ids += line_vals.get("counterpart_line_ids") or []
+        if counterpart_ids:
+            lines = self.env["account.move.line"].browse(counterpart_ids).exists()
+            for line in lines.filtered(lambda l: l.account_id == tax_account):
+                decl = line.move_id.vat_declaration_id
+                if decl:
+                    return decl
+        declarations = self.env["account.vat.declaration"].search(
             [
                 ("company_id", "=", self.company_id.id),
                 ("skattekonto_move_id", "=", False),
@@ -350,6 +380,127 @@ class AccountBankStatementLine(models.Model):
             order="date_stop desc",
         )
         # ``vat_momsbetala`` is a non-stored computed field, so filter in Python.
-        declaration = declaration.filtered(lambda d: d.vat_momsbetala)[:1]
-        if declaration:
-            declaration._create_tax_account_transfer()
+        return declarations.filtered(lambda d: d.vat_momsbetala)[:1]
+
+    def _vat_reconcile_settlement(self, declaration, transfer):
+        """Reconcile the two sides of the VAT settlement.
+
+        The VAT payment settles on two accounts, so Odoo needs two
+        reconciliations (one per account):
+
+        * **1630 (Skattekonto)**: the bank payment's 1630 debit against the
+          2650 -> 1630 transfer's 1630 credit.
+        * **2650 (Redovisningskonto för moms)**: the transfer's 2650 debit
+          against the declaration's 2650 credit. The rounding difference from
+          rounding the VAT to whole kronor (the transfer is rounded, the
+          declaration keeps the öre) is booked against 3740 (öresavrundning)
+          and reconciled so 2650 closes at zero.
+        """
+        AML = self.env["account.move.line"]
+        tax_account = self.env["account.account"].search(
+            [
+                ("company_ids", "in", [self.company_id.id]),
+                ("code", "=", "1630"),
+            ],
+            limit=1,
+        )
+        moms_account = self.env["account.account"].search(
+            [
+                ("company_ids", "in", [self.company_id.id]),
+                ("code", "=", "2650"),
+            ],
+            limit=1,
+        )
+
+        # 1630: bank payment (debit) <-> transfer (credit)
+        if tax_account:
+            bank_1630 = self.move_id.line_ids.filtered(
+                lambda l: l.account_id == tax_account and not l.reconciled
+            )
+            transfer_1630 = transfer.line_ids.filtered(
+                lambda l: l.account_id == tax_account and not l.reconciled
+            )
+            if bank_1630 and transfer_1630:
+                (bank_1630 | transfer_1630).reconcile()
+
+        # 2650: transfer (debit) <-> declaration (credit), + öresavrundning
+        if moms_account:
+            transfer_2650 = transfer.line_ids.filtered(
+                lambda l: l.account_id == moms_account and not l.reconciled
+            )
+            declaration_2650 = self.env["account.move.line"].search(
+                [
+                    ("move_id", "=", declaration.move_id.id),
+                    ("account_id", "=", moms_account.id),
+                    ("reconciled", "=", False),
+                ]
+            )
+            if transfer_2650 and declaration_2650:
+                diff = sum(transfer_2650.mapped("balance")) + sum(
+                    declaration_2650.mapped("balance")
+                )
+                rounding = []
+                if not self.company_id.currency_id.is_zero(diff):
+                    rounding_move = self._vat_create_rounding_move(
+                        -diff, moms_account, declaration
+                    )
+                    rounding = rounding_move.line_ids.filtered(
+                        lambda l: l.account_id == moms_account
+                    )
+                (transfer_2650 | declaration_2650 | rounding).reconcile()
+
+    def _vat_create_rounding_move(self, amount, moms_account, declaration):
+        """Book the öre difference of the rounded VAT transfer against 3740."""
+        rounding_account = self.env["account.account"].search(
+            [("company_ids", "in", [self.company_id.id]), ("code", "=", "3740")],
+            limit=1,
+        )
+        momsskuld_journal = self.env["account.journal"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("code", "=", "MOMS"),
+                ("type", "=", "general"),
+            ],
+            limit=1,
+        )
+        if not rounding_account or not momsskuld_journal:
+            return self.env["account.move"]
+        skv_partner = self.env.ref(
+            "l10n_se_tax_report.res_partner-SKV", raise_if_not_found=False
+        )
+        debit = amount if amount > 0 else 0.0
+        credit = -amount if amount < 0 else 0.0
+        move = self.env["account.move"].create(
+            {
+                "journal_id": momsskuld_journal.id,
+                "date": declaration.date_stop or self.date,
+                "ref": "Oresavrundning moms %s" % (declaration.name or ""),
+                "partner_id": skv_partner.id if skv_partner else False,
+                "line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "name": "Oresavrundning moms",
+                            "account_id": rounding_account.id,
+                            "partner_id": skv_partner.id if skv_partner else False,
+                            "debit": credit,
+                            "credit": debit,
+                        },
+                    ),
+                    (
+                        0,
+                        0,
+                        {
+                            "name": "Oresavrundning moms",
+                            "account_id": moms_account.id,
+                            "partner_id": skv_partner.id if skv_partner else False,
+                            "debit": debit,
+                            "credit": credit,
+                        },
+                    ),
+                ],
+            }
+        )
+        move.action_post()
+        return move

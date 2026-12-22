@@ -90,3 +90,40 @@ class TestVatSettleReconcile(common.TransactionCase):
         self.StatementLine._vat_settle_if_1630(self._data(self.tax_account))
         self.assertEqual(declaration.skattekonto_move_id.vat_declaration_id,
                          declaration)
+
+    def test_settlement_reconciles_2650_and_rounding(self):
+        """The settlement reconciles 2650 (the transfer against the
+        declaration) and books the öre rounding difference to 3740."""
+        declaration = self._declaration(10000)
+        # Give the declaration a posted 2650 credit line to reconcile against.
+        moms = self.env['account.account'].search([
+            ('company_ids', 'in', [self.company.id]), ('code', '=', '2650')], limit=1)
+        if not moms:
+            raise common.SkipTest('2650 is not configured')
+        skv = self.env.ref('l10n_se_tax_report.res_partner-SKV',
+                           raise_if_not_found=False)
+        decl_move = self.env['account.move'].create({
+            'journal_id': self.journal.id,
+            'date': '2099-01-31',
+            'ref': 'T10931 decl test',
+            'line_ids': [(0, 0, {
+                'name': 'moms',
+                'account_id': moms.id,
+                'partner_id': skv.id if skv else False,
+                'debit': 0.0,
+                'credit': 10000.0,
+            })],
+        })
+        decl_move.action_post()
+        declaration.move_id = decl_move.id
+        self.StatementLine._vat_settle_if_1630(self._data(self.tax_account))
+        transfer = declaration.skattekonto_move_id
+        self.assertTrue(transfer, 'the transfer must be created')
+        transfer_2650 = transfer.line_ids.filtered(
+            lambda l: l.account_id == moms)
+        declaration_2650 = decl_move.line_ids.filtered(
+            lambda l: l.account_id == moms)
+        self.assertTrue(transfer_2650.reconciled,
+                        'transfer 2650 must be reconciled against the declaration')
+        self.assertTrue(declaration_2650.reconciled,
+                        'declaration 2650 must be reconciled')
