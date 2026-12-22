@@ -12,9 +12,6 @@
                         <button name="action_authorize_bank" class="btn btn-primary" type="object" string="Authorize Bank"/>
                     </header>
                 </xpath>
-                <field name="email" position="after">
-                    <field name="api_contact_integration" options="{&quot;no_open&quot;: True}"/>
-                </field>
             </field>
         </record>
     </data>
@@ -32,8 +29,6 @@
                 </xpath>
                 <field name="acc_number" position="after">
                     <field name="account_uuid" readonly="1"/>
-                    <field name="enable_banking_api_partner_id"
-                           options="{&quot;no_open&quot;: True}"/>
                 </field>
             </field>
         </record>

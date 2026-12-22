@@ -98,10 +98,10 @@ class EnableBankingPayment(models.Model):
         help="The bank/ASPSP identifier for payment routing.",
     )
 
-    def _enable_banking_api_partner(self):
+    def _enable_banking_company(self):
         """The payment asks its journal, which asks the bank account."""
         self.ensure_one()
-        return self.journal_id._enable_banking_api_partner()
+        return self.journal_id._enable_banking_company()
 
     @api.depends("journal_id", "create_date")
     def _compute_name(self):
@@ -118,8 +118,8 @@ class EnableBankingPayment(models.Model):
         if self.state != "draft":
             raise UserError(_("Payment can only be sent when in draft state."))
 
-        partner_id = self.journal_id._enable_banking_api_partner()
-        api_url, private_key, application_id, base_headers = partner_id.request_essentials()
+        company = self.journal_id._enable_banking_company()
+        api_url, private_key, application_id, base_headers = company.request_essentials()
 
         # Build payment request
         payment_data = {
@@ -193,8 +193,8 @@ class EnableBankingPayment(models.Model):
         if not self.enable_banking_payment_id:
             raise UserError(_("No Enable Banking payment ID available."))
 
-        partner_id = self.journal_id._enable_banking_api_partner()
-        api_url, private_key, application_id, base_headers = partner_id.request_essentials()
+        company = self.journal_id._enable_banking_company()
+        api_url, private_key, application_id, base_headers = company.request_essentials()
 
         try:
             response = requests.get(
@@ -246,8 +246,8 @@ class EnableBankingPayment(models.Model):
             raise UserError(_("Cannot cancel a payment that is already %s.", self.state))
 
         if self.enable_banking_payment_id:
-            partner_id = self.journal_id._enable_banking_api_partner()
-            api_url, private_key, application_id, base_headers = partner_id.request_essentials()
+            company = self.journal_id._enable_banking_company()
+            api_url, private_key, application_id, base_headers = company.request_essentials()
 
             try:
                 response = requests.delete(

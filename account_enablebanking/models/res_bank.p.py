@@ -8,46 +8,21 @@ _logger = logging.getLogger(__name__)
 
 # #if VERSION <= "19.0"
 # res.bank togs bort i Odoo 20 — modellen finns inte i base. Allt som rör
-# banknivån (Authorize Bank, api_contact_integration) gäller därför bara <= 19.0;
-# på 20.0 sätts API-kontot direkt på res.partner.bank.
+# banknivån (Authorize Bank) gäller därför bara <= 19.0.
 class ResBank(models.Model):
     _inherit = "res.bank"
 
-    api_contact_integration = fields.Many2one(
-        "res.partner",
-        string="API Contact Integration",
-        domain=[("is_enable_banking_api", "=", True)],
-        help="Contact holding the Enable Banking credentials used for this bank.",
-    )
-    # Kept as an alias so the resolution mixin can look the field up by name
-    # on both res.bank and res.partner.bank.
-    enable_banking_api_partner_id = fields.Many2one(
-        "res.partner",
-        string="Enable Banking API Account",
-        compute="_compute_enable_banking_api_partner_id",
-        store=True,
-        readonly=False,
-        domain=[("is_enable_banking_api", "=", True)],
-    )
-
-    @api.depends("api_contact_integration")
-    def _compute_enable_banking_api_partner_id(self):
-        for bank in self:
-            bank.enable_banking_api_partner_id = bank.api_contact_integration
-
-    def _enable_banking_api_partner(self):
-        """Resolve the API partner for a bank (bank field, else company)."""
+    def _enable_banking_company(self):
+        """Resolve the company holding the Enable Banking credentials."""
         self.ensure_one()
-        if self.api_contact_integration:
-            return self.api_contact_integration
-        return self.env["enable.banking.api.mixin"]._enable_banking_api_partner()
+        return self.env["enable.banking.api.mixin"]._enable_banking_company()
 
     def action_authorize_bank(self):
         self.ensure_one()
         if not self.country:
             raise ValidationError(_("Set a country for the bank"))
-        partner_id = self._enable_banking_api_partner()
-        auth_data = partner_id.action_sync_transactions_with_enable_banking(self)
+        company = self._enable_banking_company()
+        auth_data = company.action_sync_transactions_with_enable_banking(self)
         if auth_data.get("url"):
             return {
                 "type": "ir.actions.act_url",
@@ -98,13 +73,6 @@ class ResPartnerBank(models.Model):
         string="Account UUID",
         help="Enable Banking account identifier, filled in by Sync Accounts.",
     )
-    enable_banking_api_partner_id = fields.Many2one(
-        "res.partner",
-        string="Enable Banking API Account",
-        domain=[("is_enable_banking_api", "=", True)],
-        help="Leave empty to inherit from the bank, then from the company.",
-    )
-
     def _journal_code(self):
         """Build a unique, valid journal code from the account number.
 

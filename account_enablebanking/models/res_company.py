@@ -1,25 +1,28 @@
 import base64
-from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
-from datetime import datetime, timezone, timedelta
+import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+
 import jwt as pyjwt
 import requests
-import uuid
-import logging
+from odoo import _, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
 
-class AccountEnableBankingPartner(models.Model):
-    _inherit = 'res.partner'
-    _description = 'Enable Banking API credentials per partner'
+class ResCompany(models.Model):
+    """Enable Banking API credentials — one set per company.
 
-    is_enable_banking_api = fields.Boolean(
-        "Enable Banking API",
-        help="Tick this to let this contact hold the Enable Banking API "
-             "credentials. Fill in API URL, Application ID, Redirect URL and "
-             "the private key (.pem) on the Enable Banking tab.",
-    )
+    The credentials used to live on res.partner behind a checkbox
+    (`is_enable_banking_api`). That made them a contact question instead of a
+    company setting: two companies in one database could not have different
+    keys, and the person looking for the setting ended up in a contact card.
+    The company is the right owner — it already owns the books.
+    """
+
+    _inherit = "res.company"
+
     enable_banking_api_url = fields.Char(
         "API URL", default="https://api.enablebanking.com"
     )
@@ -33,12 +36,20 @@ class AccountEnableBankingPartner(models.Model):
     enable_banking_private_key_filename = fields.Char("Private Key Filename")
 
     def request_essentials(self):
+        """Return (api_url, private_key, application_id, base_headers).
+
+        Raises UserError when a required credential is missing — the sync must
+        stop with a message that says what to fill in, not fail with a
+        traceback halfway through.
+        """
         self.ensure_one()
         api_url = self.enable_banking_api_url
         application_id = self.enable_banking_application_id
 
         if not api_url:
-            raise UserError(_("Set the Enable Banking API URL on %s.", self.display_name))
+            raise UserError(
+                _("Set the Enable Banking API URL on %s.", self.display_name)
+            )
         if not application_id:
             raise UserError(
                 _("Set the Enable Banking Application ID on %s.", self.display_name)
@@ -46,7 +57,7 @@ class AccountEnableBankingPartner(models.Model):
         if not self.enable_banking_private_key:
             raise UserError(_("Please upload a private key (.pem) file."))
 
-        private_key = base64.b64decode(self.enable_banking_private_key).decode('utf-8')
+        private_key = base64.b64decode(self.enable_banking_private_key).decode("utf-8")
 
         iat = int(datetime.now().timestamp())
         jwt_body = {
@@ -59,7 +70,7 @@ class AccountEnableBankingPartner(models.Model):
             jwt_body,
             private_key,
             algorithm="RS256",
-            headers={"kid": application_id}, 
+            headers={"kid": application_id},
         )
         try:
             base_headers = {"Authorization": f"Bearer {jwt.decode('utf-8')}"}
@@ -73,7 +84,6 @@ class AccountEnableBankingPartner(models.Model):
         return auth_url
 
     def _request_application_details(self, api_url=None, base_headers=None):
-        # Requesting application details
         if not base_headers:
             api_url, private_key, application_id, base_headers = self.request_essentials()
         response = requests.get(f"{api_url}/application", headers=base_headers, timeout=30)
@@ -81,8 +91,11 @@ class AccountEnableBankingPartner(models.Model):
             application_resp = response.json()
         except ValueError:
             raise ValidationError(
-                _("Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
-                  status=response.status_code, body=response.text[:500])
+                _(
+                    "Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
+                    status=response.status_code,
+                    body=response.text[:500],
+                )
             )
         if response.status_code != 200:
             raise ValidationError(
@@ -94,7 +107,7 @@ class AccountEnableBankingPartner(models.Model):
     def _resolve_redirect_url(self, app):
         """Pick the redirect URL to use for the /auth call.
 
-        The partner field wins when set; otherwise fall back to the first URL
+        The company field wins when set; otherwise fall back to the first URL
         registered on the Enable Banking application. The previous code always
         used the application's first URL and ignored the field entirely, so a
         configured value could silently disagree with what was sent.
@@ -105,8 +118,11 @@ class AccountEnableBankingPartner(models.Model):
         registered = app.get("redirect_urls") or []
         if not registered:
             raise ValidationError(
-                _("No redirect URL registered on the Enable Banking application. "
-                  "Set 'Redirect URL' on %s.", self.display_name)
+                _(
+                    "No redirect URL registered on the Enable Banking application. "
+                    "Set 'Redirect URL' on %s.",
+                    self.display_name,
+                )
             )
         return registered[0]
 
@@ -114,12 +130,15 @@ class AccountEnableBankingPartner(models.Model):
         self.ensure_one()
         if not app:
             app = self._request_application_details(api_url, base_headers)
-        if app.get('code') == 401:
-            raise ValidationError(app.get('message'))
+        if app.get("code") == 401:
+            raise ValidationError(app.get("message"))
         if not bank_id.country:
             raise ValidationError(
-                _("Set a country on the bank %s — Enable Banking needs it to "
-                  "pick the ASPSP.", bank_id.display_name)
+                _(
+                    "Set a country on the bank %s — Enable Banking needs it to "
+                    "pick the ASPSP.",
+                    bank_id.display_name,
+                )
             )
         body = {
             "access": {
@@ -129,14 +148,18 @@ class AccountEnableBankingPartner(models.Model):
             "state": str(uuid.uuid4()),
             "redirect_url": self._resolve_redirect_url(app),
             "psu_type": "business",
-            # "psu_type": "personal",
         }
-        response = requests.post(f"{api_url}/auth", json=body, headers=base_headers, timeout=30)
+        response = requests.post(
+            f"{api_url}/auth", json=body, headers=base_headers, timeout=30
+        )
         try:
             auth_resp = response.json()
         except ValueError:
             raise ValidationError(
-                _("Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
-                  status=response.status_code, body=response.text[:500])
+                _(
+                    "Enable Banking returned a non-JSON answer (%(status)s): %(body)s",
+                    status=response.status_code,
+                    body=response.text[:500],
+                )
             )
         return auth_resp

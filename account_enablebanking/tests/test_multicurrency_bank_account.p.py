@@ -30,11 +30,10 @@ class TestMultiCurrencyBankAccount(AccountTestInvoicingCommon):
         currencies.write({"active": True})
         cls.currencies = currencies
         cls.bank = cls.env["res.bank"].create({"name": "Revolut"})
-        # The sync resolves the API partner through the company; the real flow
-        # has a contact flagged as the Enable Banking API account.
-        cls.company.partner_id.is_enable_banking_api = True
-        cls.company.partner_id.enable_banking_api_url = "https://api.enablebanking.com"
-        cls.company.partner_id.enable_banking_application_id = "test-app-id"
+        # The sync resolves the credentials through the company — they are a
+        # company setting since 18.0.1.2.0.
+        cls.company.enable_banking_api_url = "https://api.enablebanking.com"
+        cls.company.enable_banking_application_id = "test-app-id"
 
     def _sync(self, accounts):
         """Run the account sync with a session payload shaped like Enable

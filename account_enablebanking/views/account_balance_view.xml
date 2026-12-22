@@ -1,0 +1,53 @@
+<odoo>
+    <data>
+        <!-- Bank balance fields on the shared account.balance model.
+             The base views live in account_fiscal_year_mis; these add the
+             Enable Banking columns to the list, the form and the search. -->
+        <record id="view_account_balance_tree_enablebanking" model="ir.ui.view">
+            <field name="name">account.balance.tree.enablebanking</field>
+            <field name="model">account.balance</field>
+            <field name="inherit_id" ref="account_fiscal_year_mis.view_account_balance_tree"/>
+            <field name="arch" type="xml">
+                <field name="account_id" position="after">
+                    <field name="enable_banking_source" optional="show"/>
+                    <field name="enable_banking_journal_id" optional="show"/>
+                    <field name="enable_banking_balance_type" optional="show"/>
+                    <field name="enable_banking_reference_date" optional="show"/>
+                </field>
+            </field>
+        </record>
+
+        <record id="view_account_balance_form_enablebanking" model="ir.ui.view">
+            <field name="name">account.balance.form.enablebanking</field>
+            <field name="model">account.balance</field>
+            <field name="inherit_id" ref="account_fiscal_year_mis.view_account_balance_form"/>
+            <field name="arch" type="xml">
+                <field name="currency_id" position="after">
+                    <field name="enable_banking_source"/>
+                    <field name="enable_banking_journal_id"
+                           invisible="not enable_banking_source"/>
+                    <field name="enable_banking_balance_type"
+                           invisible="not enable_banking_source"/>
+                    <field name="enable_banking_reference_date"
+                           invisible="not enable_banking_source"/>
+                    <field name="enable_banking_last_committed_transaction"
+                           invisible="not enable_banking_source"/>
+                    <field name="enable_banking_account_uuid"
+                           invisible="not enable_banking_source"/>
+                </field>
+            </field>
+        </record>
+
+        <record id="view_account_balance_search_enablebanking" model="ir.ui.view">
+            <field name="name">account.balance.search.enablebanking</field>
+            <field name="model">account.balance</field>
+            <field name="inherit_id" ref="account_fiscal_year_mis.view_account_balance_search"/>
+            <field name="arch" type="xml">
+                <field name="fiscalyear_id" position="after">
+                    <field name="enable_banking_source"/>
+                    <field name="enable_banking_journal_id"/>
+                </field>
+            </field>
+        </record>
+    </data>
+</odoo>

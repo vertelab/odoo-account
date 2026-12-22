@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Enable Banking API',
-    'version': '1.1.4',
+    'version': '1.2.0',
     'summary': 'Imports bank transactions through the Enable Banking API.',
     'category': 'Accounting',
     'description': '''
@@ -46,7 +46,10 @@ Enable Banking API
     'maintainer': 'Vertel Sverige AB',
     'repository': 'https://github.com/vertelab/odoo-account',
     'depends': ['account', 'contacts', 'base', 'product', 'mail',
-                'account_payment_order'],
+                'account_payment_order',
+                'account_fiscal_year_vrtl',
+                'account_fiscal_year_closing',
+                'account_fiscal_year_mis'],
     'data': [
         # #if VERSION >= "20.0"
         'security/ir.access.csv',
@@ -59,7 +62,8 @@ Enable Banking API
         'views/account_journal_view.xml',
         'views/enable_banking_wizard_view.xml',
         'views/res_bank_view.xml',
-        'views/res_partner_view.xml',
+        'views/res_company_view.xml',
+        'views/account_balance_view.xml',
         'views/enable_banking_payment_views.xml',
     ],
     'demo': ['demo/demo_kundfaktura.xml'],

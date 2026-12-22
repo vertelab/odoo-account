@@ -21,12 +21,13 @@ class AccountJournal(models.Model):
         help="User to notify when transaction sync fails",
     )
 
-    def _enable_banking_api_partner(self):
-        """Resolve the res.partner holding the Enable Banking credentials."""
+    def _enable_banking_company(self):
+        """Resolve the company holding the Enable Banking credentials."""
         self.ensure_one()
-        if self.bank_account_id:
-            return self.bank_account_id._enable_banking_api_partner()
-        return self.env["enable.banking.api.mixin"]._enable_banking_api_partner()
+        company = self.company_id
+        if company and company.enable_banking_application_id:
+            return company
+        return self.env["enable.banking.api.mixin"]._enable_banking_company()
 
     def action_sync_transactions_with_enable_banking(self):
         self.ensure_one()
@@ -56,7 +57,7 @@ class AccountJournal(models.Model):
         if not self.bank_account_id or not self.bank_account_id.account_uuid:
             raise UserError(_("No Enable Banking account linked to %s.", self.display_name))
         api_url, private_key, application_id, base_headers = (
-            self._enable_banking_api_partner().request_essentials()
+            self._enable_banking_company().request_essentials()
         )
         account_uid = self.bank_account_id.account_uuid
         response = requests.get(
@@ -195,8 +196,8 @@ class EnableBankingTransactions(models.TransientModel):
     date_to = fields.Date(string="To", default=fields.Date.today)
 
     def _fetch_transactions(self):
-        partner = self.journal_id._enable_banking_api_partner()
-        api_url, private_key, application_id, base_headers = partner.request_essentials()
+        company = self.journal_id._enable_banking_company()
+        api_url, private_key, application_id, base_headers = company.request_essentials()
         query = {"date_from": self.date_from, "date_to": self.date_to}
 
         continuation_key = None
@@ -411,8 +412,8 @@ class EnableBanking(models.TransientModel):
         return self._create_session()
 
     def _create_session(self):
-        partner = self.bank_id._enable_banking_api_partner()
-        api_url, private_key, application_id, base_headers = partner.request_essentials()
+        company = self.bank_id._enable_banking_company()
+        api_url, private_key, application_id, base_headers = company.request_essentials()
         response = requests.post(
             f"{api_url}/sessions",
             json={"code": self.code},
@@ -521,7 +522,7 @@ class EnableBanking(models.TransientModel):
             else:
                 # The account belongs to the API partner (the company), not to
                 # the company record itself — res.company is not a res.partner.
-                values["partner_id"] = self.bank_id._enable_banking_api_partner().id
+                values["partner_id"] = self.env.company.partner_id.id
                 partner_bank = self.env["res.partner.bank"].create(values)
             synced |= partner_bank
         self._sync_account_journals(synced)

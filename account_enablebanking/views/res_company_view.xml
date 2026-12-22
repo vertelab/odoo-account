@@ -1,25 +1,17 @@
 <odoo>
     <data>
-        <record id="res_partner_form_view_inherit" model="ir.ui.view">
-            <field name="name">res.partner.form.inherit</field>
-            <field name="model">res.partner</field>
-            <field name="inherit_id" ref="base.view_partner_form"/>
+        <record id="res_company_form_view_inherit" model="ir.ui.view">
+            <field name="name">res.company.form.inherit.enablebanking</field>
+            <field name="model">res.company</field>
+            <field name="inherit_id" ref="base.view_company_form"/>
             <field name="arch" type="xml">
-                <!-- The switch sits in its own group above the notebook.
-                     The old anchor (vat) ends up inside base_vat's
-                     vat_vies_container div, and Odoo only draws a label for
-                     fields that are direct group children — so the checkbox
-                     showed up without any text at all. -->
-                <xpath expr="//notebook" position="before">
-                    <group name="enable_banking_group" string="Enable Banking">
-                        <field name="is_enable_banking_api"/>
-                    </group>
-                </xpath>
-
+                <!-- The credentials are a company setting: one set per company,
+                     so two companies in one database can have different keys.
+                     They used to live on res.partner behind a checkbox. -->
                 <xpath expr="//notebook" position="inside">
                     <page string="Enable Banking"
                           name="enable_banking_settings"
-                          invisible="not is_enable_banking_api">
+                          groups="base.group_system,account.group_account_manager">
                         <group>
                             <group string="API Credentials">
                                 <field name="enable_banking_api_url"
