@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Enable Banking API',
-    'version': '1.2.5',
+    'version': '1.2.7',
     'summary': 'Imports bank transactions through the Enable Banking API.',
     'category': 'Accounting',
     'description': '''
@@ -56,6 +56,7 @@ Enable Banking API
         'data/ir_cron.xml',
         'views/account_journal_view.xml',
         'views/enable_banking_wizard_view.xml',
+        'views/enable_banking_manual_sync_view.xml',
         'views/res_bank_view.xml',
         'views/res_company_view.xml',
         'views/account_balance_view.xml',

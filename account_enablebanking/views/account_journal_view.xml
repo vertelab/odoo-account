@@ -13,6 +13,12 @@
             <field name="inherit_id" ref="account.view_account_journal_form"/>
             <field name="arch" type="xml">
                 <xpath expr="//page[@name='advanced_settings']//group[1]" position="after">
+                    <!-- Manual fetch: opens the wizard with period/date choice -->
+                    <button name="action_open_enable_banking_manual_sync"
+                            type="object"
+                            string="Fetch Transactions"
+                            class="btn-secondary"
+                            invisible="type != 'bank'"/>
                     <group string="Enable Banking" name="enable_banking_settings"
                            invisible="type != 'bank'">
                         <field name="enable_banking_sync_interval_number"/>

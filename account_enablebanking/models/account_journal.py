@@ -189,6 +189,18 @@ class AccountJournal(models.Model):
         ) + relativedelta(days=1)
 
 
+    def action_open_enable_banking_manual_sync(self):
+        """Open the manual fetch wizard for this journal."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Fetch Transactions"),
+            "res_model": "enable.banking.manual.sync",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_journal_id": self.id},
+        }
+
     def action_open_enable_banking_payments(self):
         """Open the list of Enable Banking payments for this journal."""
         return {

@@ -1,0 +1,37 @@
+<odoo>
+    <data>
+        <record id="view_enable_banking_manual_sync_form" model="ir.ui.view">
+            <field name="name">enable.banking.manual.sync.form</field>
+            <field name="model">enable.banking.manual.sync</field>
+            <field name="arch" type="xml">
+                <form>
+                    <group>
+                        <group>
+                            <field name="journal_id" required="1"/>
+                            <field name="mode" required="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="period_ids" widget="many2many_tags"
+                               invisible="mode != 'periods'"/>
+                        <field name="date_from" invisible="mode != 'range'"/>
+                        <field name="date_to" invisible="mode != 'range'"/>
+                    </group>
+                    <footer>
+                        <button string="Fetch Transactions" name="action_fetch"
+                                type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_enable_banking_manual_sync" model="ir.actions.act_window">
+            <field name="name">Fetch Transactions</field>
+            <field name="res_model">enable.banking.manual.sync</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>
