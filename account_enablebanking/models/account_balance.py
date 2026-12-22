@@ -12,7 +12,7 @@ and how it was obtained (bank, or our own backwards calculation).
 """
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class AccountBalance(models.Model):
@@ -92,3 +92,54 @@ class AccountBalance(models.Model):
         """True when this row is a bank balance rather than a closing balance."""
         self.ensure_one()
         return bool(self.enable_banking_source)
+
+    def _enable_banking_compute_opening(self):
+        """Derive the opening balance backwards from the closing balance.
+
+        The bank cannot give a historical balance per requested date, so the
+        opening balance is calculated: closing balance minus the transactions
+        of the period. Returns a new account.balance row with
+        source='computed' — it is our calculation, not a figure the bank gave.
+        """
+        self.ensure_one()
+        if not self.enable_banking_source:
+            raise UserError(
+                _("Only a bank balance can be used to derive an opening balance.")
+            )
+        journal = self.enable_banking_journal_id
+        if not journal:
+            raise UserError(_("The balance has no bank journal."))
+        closing = self.balance
+        # Sum the statement lines in the same period: the transactions the
+        # bank has reported for it.
+        lines = self.env["account.bank.statement.line"].search(
+            [
+                ("journal_id", "=", journal.id),
+                ("date", ">=", self._enable_banking_period_start()),
+                ("date", "<=", self.enable_banking_reference_date),
+            ]
+        )
+        movement = sum(lines.mapped("amount"))
+        opening = closing - movement
+        return self.create(
+            {
+                "enable_banking_source": "computed",
+                "enable_banking_balance_type": "OPBD",
+                "enable_banking_reference_date": self._enable_banking_period_start(),
+                "enable_banking_journal_id": journal.id,
+                "enable_banking_account_uuid": self.enable_banking_account_uuid,
+                "debit": opening if opening >= 0 else 0.0,
+                "credit": -opening if opening < 0 else 0.0,
+                "currency_id": self.currency_id.id,
+                "date": self._enable_banking_period_start(),
+                "company_id": self.company_id.id,
+            }
+        )
+
+    def _enable_banking_period_start(self):
+        """First day of the month the balance's reference date belongs to."""
+        self.ensure_one()
+        reference = self.enable_banking_reference_date or self.date
+        if not reference:
+            return False
+        return reference.replace(day=1)

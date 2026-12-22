@@ -88,13 +88,16 @@ class AccountJournal(models.Model):
             timeout=30,
         )
         if response.status_code == 200:
+            saved = self._enable_banking_store_balances(response.json())
             _logger.info("Enable Banking balances %s", response.json())
             return {
                 "type": "ir.actions.client",
                 "tag": "display_notification",
                 "params": {
                     "title": _("Enable Banking"),
-                    "message": _("Balances fetched — see the server log for details."),
+                    "message": _(
+                        "Balances fetched: %(count)s saved.", count=len(saved)
+                    ),
                     "type": "success",
                     "sticky": False,
                 },
@@ -107,6 +110,48 @@ class AccountJournal(models.Model):
                 body=response.text[:500],
             )
         )
+
+    def _enable_banking_store_balances(self, payload):
+        """Store the balances the bank reported as account.balance rows.
+
+        One row per balance the bank returned — each with the bank's own
+        reference_date (NOT today) and balance_type (CLBD, OPBD, CLAV, …).
+        A new fetch adds a new row: the balance is a snapshot in time, so an
+        older row is never overwritten.
+        """
+        self.ensure_one()
+        Balance = self.env["account.balance"]
+        created = Balance.browse()
+        for entry in payload.get("balances") or []:
+            amount = entry.get("balance_amount") or {}
+            currency_code = amount.get("currency")
+            currency = self.env["res.currency"]
+            if currency_code:
+                currency = self.env["res.currency"].with_context(
+                    active_test=False
+                ).search([("name", "=", currency_code)], limit=1)
+            reference_date = entry.get("reference_date")
+            value = float(amount.get("amount") or 0.0)
+            # The balance is the closing figure the bank reports. debit/credit
+            # is the pair account.balance computes `balance` from.
+            created |= Balance.create(
+                {
+                    "enable_banking_source": "bank",
+                    "enable_banking_balance_type": entry.get("balance_type"),
+                    "enable_banking_reference_date": reference_date,
+                    "enable_banking_last_committed_transaction": entry.get(
+                        "last_committed_transaction"
+                    ),
+                    "enable_banking_journal_id": self.id,
+                    "enable_banking_account_uuid": self.bank_account_id.account_uuid,
+                    "debit": value if value >= 0 else 0.0,
+                    "credit": -value if value < 0 else 0.0,
+                    "currency_id": currency.id or self.company_id.currency_id.id,
+                    "date": reference_date or fields.Date.context_today(self),
+                    "company_id": self.company_id.id,
+                }
+            )
+        return created
 
     def _valid_journals(self):
         journal_ids = self.env['account.journal'].search([
