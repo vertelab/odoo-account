@@ -20,6 +20,28 @@ class AccountJournal(models.Model):
         string="User to Notify",
         help="User to notify when transaction sync fails",
     )
+    enable_banking_sync_interval_number = fields.Integer(
+        string="Sync Interval",
+        default=2,
+        help="How often this journal's transactions are fetched automatically. "
+             "Default: every two weeks.",
+    )
+    enable_banking_sync_interval_type = fields.Selection(
+        selection=[
+            ("days", "Days"),
+            ("weeks", "Weeks"),
+            ("months", "Months"),
+        ],
+        string="Sync Interval Unit",
+        default="weeks",
+        help="Unit for the sync interval. Default: weeks (two weeks).",
+    )
+    enable_banking_last_sync = fields.Datetime(
+        string="Last Enable Banking Sync",
+        readonly=True,
+        help="When this journal's transactions were last fetched "
+             "automatically. The interval is counted from here.",
+    )
 
     def _enable_banking_company(self):
         """Resolve the company holding the Enable Banking credentials."""
@@ -95,41 +117,47 @@ class AccountJournal(models.Model):
         return journal_ids
 
     def _compute_interval(self):
-        params = self.env["ir.config_parameter"].sudo()
-        interval_type = params.get_param("enablebanking.interval_type", "days")
-        interval_number = int(params.get_param("enablebanking.interval_number", 1) or 1)
+        """Return (date_from, date_to) for this journal's automatic fetch.
+
+        The interval lives on the journal (enable_banking_sync_interval_number
+        / _type), default two weeks — the old global setting in
+        res.config.settings is gone, so two journals can differ.
+        """
+        self.ensure_one()
+        interval_type = self.enable_banking_sync_interval_type or "weeks"
+        interval_number = self.enable_banking_sync_interval_number or 2
 
         current_date = date.today()
-        date_from = current_date - relativedelta(days=1)
-        date_to = current_date - relativedelta(days=1)
-
-        if interval_type == "minutes":
-            date_from = current_date - relativedelta(minutes=interval_number)
-            date_to = date_from
-        elif interval_type == "hours":
-            date_from = current_date - relativedelta(hours=interval_number)
-            date_to = date_from
-        elif interval_type == "days":
+        if interval_type == "days":
             date_from = current_date - relativedelta(days=interval_number)
-            date_to = date_from
-        elif interval_type == "weeks":
-            date_from = current_date - relativedelta(weekday=MO, weeks=interval_number)
-            date_to = date_from + relativedelta(weekday=SU, days=+6)
+            date_to = current_date
         elif interval_type == "months":
-            date_from = current_date - relativedelta(day=1, months=interval_number)
-            date_to = date_from + relativedelta(months=+1, days=-1)
-
+            date_from = current_date - relativedelta(months=interval_number)
+            date_to = current_date
+        else:  # weeks
+            date_from = current_date - relativedelta(weeks=interval_number)
+            date_to = current_date
         return date_from, date_to
+
+    def _enable_banking_due(self):
+        """True when this journal's interval has elapsed since the last sync."""
+        self.ensure_one()
+        if not self.enable_banking_last_sync:
+            return True
+        date_from, _date_to = self._compute_interval()
+        return self.enable_banking_last_sync.date() <= date_from
 
     def _cron_sync_transactions(self):
         for journal in self._valid_journals():
             try:
+                if not journal._enable_banking_due():
+                    continue
                 has_statement = bool(
                     self.env["account.bank.statement"].search_count(
                         [("journal_id", "=", journal.id)]
                     )
                 )
-                date_from, date_to = self._compute_interval()
+                date_from, date_to = journal._compute_interval()
                 if not has_statement:
                     date_from = journal._compute_starting_fiscal_year_date()
                     date_to = date.today() - relativedelta(days=1)
@@ -142,6 +170,7 @@ class AccountJournal(models.Model):
                         "date_to": date_to,
                     }
                 ).with_context({"_cron_task": True}).action_sync_transactions()
+                journal.enable_banking_last_sync = fields.Datetime.now()
             except Exception as err:  # one journal must not stop the rest
                 _logger.exception(
                     "Enable Banking sync failed for journal %s", journal.display_name
