@@ -679,3 +679,4 @@ tier_all_validations_required/views/tier_review_view.xml
 tier_validation_reminder/data/ir_cron.xml
 tier_validation_reminder/data/mail.xml
 tier_validation_reminder/static/description/index.html
+account_openupgrade_migrate_guard/static/description/index.html

@@ -125,6 +125,7 @@ Genererad av `scripts/porting-status.py` — handredigera inte.
 | `account_move_tier_validation_report` | Shows the bottlenecks in validation flow | ✓ `1.0` avstängd · 1 p-fil |
 | `account_move_type_group` | Restrict journal entries per direction (in-bound vs out-bound) | ✓ `1.0` install · 2 p-filer |
 | `account_notice_period` | Notice period text on payment terms, shown in the invoice footer | ✓ `1.0` install · 1 p-fil |
+| `account_openupgrade_migrate_guard` | Makes the OCA 18.0 openupgrade migration scripts idempotent | ✓ `1.0` install · 3 p-filer |
 | `account_payment_order_autogiro` | Handles Autogiro direct debit for vendor bills with a pending state. | ✓ `1.0` install · 2 p-filer |
 | `account_payment_order_autogiro_lms` | Swedish training on the four vendor-bill payment paths in Odoo 18. | ✓ `1.0` install · 1 p-fil |
 | `account_payment_order_date` | Adds a new date preference that allows to set the date per row | ✓ `1.0` install · 2 p-filer |
