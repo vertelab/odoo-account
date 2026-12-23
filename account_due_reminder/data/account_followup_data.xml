@@ -4,22 +4,32 @@
         <!--Email template -->
         <record id="reminder_email_template_1" model="mail.template">
             <field name="name">Payment Reminder</field>
-            <field name="model_id" ref="account.model_account_payment_term"/>
+            <field name="model_id" ref="account.model_account_move"/>
             <field name="email_from">{{ object._get_reminder_responsible().email_formatted }}</field>
-            <field name="subject">{{ (object.company_id or object._get_reminder_responsible().company_id).name }} Payment Reminder - {{ object.commercial_company_name }}</field>
+            <field name="subject">{{ (object.company_id or object._get_reminder_responsible().company_id).name }} Payment Reminder - {{ object.partner_id.name }}</field>
             <field name="body_html" type="html">
                 <div style="margin: 0px; padding: 0px;">
                     <p style="margin: 0px; padding: 0px;">
-                        <t t-if="object.id != object.commercial_partner_id.id">Dear <t t-out="object.name or ''"/> (<t t-out="object.commercial_partner_id.name or ''"/>),</t>
-                        <t t-else="">Dear <t t-out="object.name or ''"/>,</t>
+                        <t t-if="object.partner_id.id != object.commercial_partner_id.id">Dear <t t-out="object.commercial_partner_id.name or ''"/> (<t t-out="object.partner_id.name or ''"/>),</t>
+                        <t t-else="">Dear <t t-out="object.commercial_partner_id.name or ''"/>,</t>
                         <br/>
-                        It has come to our attention that you have an outstanding balance of <t t-out="format_amount(object.total_overdue, object.currency_id) or ''"/>
+                        It has come to our attention that you have an outstanding balance of <t t-out="format_amount(object.amount_residual, object.currency_id) or ''"/>
                         <br/>
                         We kindly request that you take necessary action to settle this amount within the next 8 days.
                         <br/>
-                        <div t-if="object._show_pay_now_button()" class="d-flex">
-                            <a t-att-href="'/my/invoices/overdue'" class="btn btn-primary">Pay now</a>
-                        </div>
+                        <t t-if="ctx.get('interest_amount') or ctx.get('fee_amount')">
+                            <p>
+                                Interest on arrears and the late payment fee are added to this invoice:
+                                <t t-if="ctx.get('fee_amount')">
+                                    <br/>Late payment fee: <t t-out="format_amount(ctx.get('fee_amount'), object.currency_id)"/>
+                                </t>
+                                <t t-if="ctx.get('interest_amount')">
+                                    <br/>Interest on arrears: <t t-out="format_amount(ctx.get('interest_amount'), object.currency_id)"/>
+                                    (rate <t t-out="ctx.get('interest_rate')"/> % for <t t-out="ctx.get('interest_days')"/> days)
+                                </t>
+                                <br/>New total: <t t-out="format_amount(ctx.get('new_total'), object.currency_id)"/>
+                            </p>
+                        </t>
                         If you have already made the payment after receiving this message, please disregard it.
                         Our accounting department is available if you require any assistance or have any questions.
                         <br/>
@@ -39,7 +49,7 @@
                     </p>
                 </div>
             </field>
-            <field name="lang">{{ object.lang }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="False"/>
         </record>
 
@@ -53,14 +63,14 @@
 
         <record id="reminder_email_template_2" model="mail.template" forcecreate="False">
             <field name="name">Second reminder followup</field>
-            <field name="model_id" ref="account.model_account_payment_term"/>
+            <field name="model_id" ref="account.model_account_move"/>
             <field name="email_from">{{ object._get_reminder_responsible().email_formatted }}</field>
-            <field name="subject">{{ (object.company_id or object._get_reminder_responsible().company_id).name }} Payment Reminder - {{ object.commercial_company_name }}</field>
+            <field name="subject">{{ (object.company_id or object._get_reminder_responsible().company_id).name }} Payment Reminder - {{ object.partner_id.name }}</field>
             <field name="body_html" type="html">
                 <div style="margin: 0px; padding: 0px;">
                     <p>
-                        <t t-if="object.id != object.commercial_partner_id.id">Dear <t t-out="object.name or ''"/> (<t t-out="object.commercial_partner_id.name or ''"/>),</t>
-                        <t t-else="">Dear <t t-out="object.name or ''"/>,</t>
+                        <t t-if="object.partner_id.id != object.commercial_partner_id.id">Dear <t t-out="object.commercial_partner_id.name or ''"/> (<t t-out="object.partner_id.name or ''"/>),</t>
+                        <t t-else="">Dear <t t-out="object.commercial_partner_id.name or ''"/>,</t>
                         <br/>
                         We are disappointed to see that despite sending a reminder, that your account is now seriously overdue.
                         <br/>

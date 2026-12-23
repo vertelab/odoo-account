@@ -48,6 +48,19 @@ class PaymentReminderLine(models.Model):
 
     auto_execute = fields.Boolean(string="Automatic", default=True)
 
+    charge_interest = fields.Boolean(
+        string='Charge interest',
+        default=False,
+        help="Charge interest on arrears (dröjsmålsränta) on overdue invoices "
+             "when this reminder is sent: the Riksbank reference rate plus "
+             "the company's margin (Räntelag 1975:635 6 §).")
+    charge_fee = fields.Boolean(
+        string='Charge late payment fee',
+        default=False,
+        help="Charge the late payment fee (förseningsersättning) when this "
+             "reminder is sent. Applies to businesses only (Lag 1981:739 "
+             "4 a §); a private customer is never charged.")
+
     _sql_constraints = [
         ('days_uniq', 'unique(company_id, delay)', 'Days of the follow-up lines must be different per company'),
         ('uniq_name', 'unique(company_id, name)',

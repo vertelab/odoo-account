@@ -10,6 +10,8 @@
                 <field name="send_email"/>
                 <field name="send_sms"/>
                 <field name="auto_execute"/>
+                <field name="charge_interest"/>
+                <field name="charge_fee"/>
                 <field name="activity_type_id" string="Activity"/>
                 <field name="company_id"  groups="base.group_multi_company"/>
             </list>
@@ -47,6 +49,18 @@
                                     <field name="attach_invoices" invisible="not send_email"/>
                                     <field name="additional_follower_ids" invisible="not send_email"
                                            widget="many2many_tags_avatar"/>
+                                </group>
+                                <group string="Charges" name="charges" colspan="1">
+                                    <field name="charge_interest"/>
+                                    <field name="charge_fee"/>
+                                    <div colspan="2" class="text-muted">
+                                        The reminder e-mail template can show
+                                        <code>interest_amount</code>,
+                                        <code>interest_rate</code>,
+                                        <code>interest_days</code>,
+                                        <code>fee_amount</code> and
+                                        <code>new_total</code> when the charges are on.
+                                    </div>
                                 </group>
                             </group>
                         </page>

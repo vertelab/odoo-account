@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Invoice Payment Reminder',
-    'version': '1.1.1',
+    'version': '1.2.0',
     'summary': 'Sends automatic payment reminders for overdue invoices.',
     'category': 'Accounting',
     'description': '''
@@ -55,6 +55,7 @@ Invoice Payment Reminder
         'views/account_payment_terms_views.xml',
         'views/account_move_views.xml',
         'views/account_payment_plan_views.xml',
+        'views/res_config_settings_views.xml',
         'data/account_followup_data.xml',
         'data/cron.xml',
     ],
