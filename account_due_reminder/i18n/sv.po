@@ -4,18 +4,16 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 18.0-20251117\n"
+"Project-Id-Version: Odoo Server 18.0-20261101\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-11-26 15:18+0000\n"
-"PO-Revision-Date: 2025-11-26 16:54+0100\n"
+"POT-Creation-Date: 2026-12-23 17:30+0000\n"
+"PO-Revision-Date: 2026-12-23 17:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
-"Language: sv\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.4.2\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
 
 #. module: account_due_reminder
 #: model:payment.reminder.line,name:account_due_reminder.followup_line1
@@ -32,91 +30,85 @@ msgstr "30 dagar"
 msgid ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "                    <p style=\"margin: 0px; padding: 0px;\">\n"
-"                        <t t-if=\"object.id != object.commercial_partner_id."
-"id\">Dear <t t-out=\"object.name or ''\"/> (<t t-out=\"object."
-"commercial_partner_id.name or ''\"/>),</t>\n"
-"                        <t t-else=\"\">Dear <t t-out=\"object.name or ''\"/"
-">,</t>\n"
+"                        <t t-if=\"object.partner_id.id != object.commercial_partner_id.id\">Dear <t t-out=\"object.commercial_partner_id.name or ''\"/> (<t t-out=\"object.partner_id.name or ''\"/>),</t>\n"
+"                        <t t-else=\"\">Dear <t t-out=\"object.commercial_partner_id.name or ''\"/>,</t>\n"
 "                        <br/>\n"
-"                        It has come to our attention that you have&nbsp;an "
-"outstanding balance of <t t-out=\"format_amount(object.total_overdue, "
-"object.currency_id) or ''\"/>\n"
+"                        It has come to our attention that you have&nbsp;an outstanding balance of <t t-out=\"format_amount(object.amount_residual, object.currency_id) or ''\"/>\n"
 "                        <br/>\n"
-"                        We kindly request that you take necessary action to "
-"settle this amount within the next 8 days.\n"
+"                        We kindly request that you take necessary action to settle this amount within the next 8 days.\n"
 "                        <br/>\n"
-"                        </p><div t-if=\"object._show_pay_now_button()\" "
-"class=\"d-flex\">\n"
-"                            <a t-att-href=\"'/my/invoices/overdue'\" "
-"class=\"btn btn-primary\">Pay now</a>\n"
-"                        </div>\n"
-"                        If you have already made the payment after "
-"receiving this message, please disregard it.\n"
-"                        Our accounting department is available if you "
-"require any assistance or have any questions.\n"
+"                        <t t-if=\"ctx.get('interest_amount') or ctx.get('fee_amount')\">\n"
+"                            <p>\n"
+"                                Interest on arrears and the late payment fee are added to this invoice:\n"
+"                                <t t-if=\"ctx.get('fee_amount')\">\n"
+"                                    <br/>Late payment fee: <t t-out=\"format_amount(ctx.get('fee_amount'), object.currency_id)\"/>\n"
+"                                </t>\n"
+"                                <t t-if=\"ctx.get('interest_amount')\">\n"
+"                                    <br/>Interest on arrears: <t t-out=\"format_amount(ctx.get('interest_amount'), object.currency_id)\"/>\n"
+"                                    (rate <t t-out=\"ctx.get('interest_rate')\"/> % for <t t-out=\"ctx.get('interest_days')\"/> days)\n"
+"                                </t>\n"
+"                                <br/>New total: <t t-out=\"format_amount(ctx.get('new_total'), object.currency_id)\"/>\n"
+"                            </p>\n"
+"                        </t>\n"
+"                        If you have already made the payment after receiving this message, please disregard it.\n"
+"                        Our accounting department is available if you require any assistance or have any questions.\n"
 "                        <br/>\n"
 "                        Thank you for your cooperation.\n"
 "                        <br/>\n"
 "                        Sincerely,\n"
-"                        <t t-if=\"not is_html_empty(object."
-"_get_reminder_responsible().signature)\">\n"
+"                        <t t-if=\"not is_html_empty(object._get_reminder_responsible().signature)\">\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"signature\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().signature\"/>\n"
 "                        </t>\n"
 "                        <t t-else=\"\">\n"
 "                            <br/>\n"
 "                            --\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"name\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().name\"/>\n"
 "                        </t>\n"
-"                    \n"
+"                    </p>\n"
 "                </div>\n"
 "            "
 msgstr ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "                    <p style=\"margin: 0px; padding: 0px;\">\n"
-"                        <t t-if=\"object.id != object.commercial_partner_id."
-"id\">Hej <t t-out=\"object.name or ''\"/> (<t t-out=\"object."
-"commercial_partner_id.name or ''\"/>),</t>\n"
-"                        <t t-else=\"\">Hej <t t-out=\"object.name or ''\"/>,"
-"</t>\n"
+"                        <t t-if=\"object.partner_id.id != object.commercial_partner_id.id\">Hej <t t-out=\"object.commercial_partner_id.name or ''\"/> (<t t-out=\"object.partner_id.name or ''\"/>),</t>\n"
+"                        <t t-else=\"\">Hej <t t-out=\"object.commercial_partner_id.name or ''\"/>,</t>\n"
 "                        <br/>\n"
-"                        Det har kommit till vår kännedom att du har ett "
-"utestående saldo på <t t-out=\"format_amount(object.total_overdue, object."
-"currency_id) or ''\"/>\n"
+"                        Vi ser att du har ett utestående saldo på <t t-out=\"format_amount(object.amount_residual, object.currency_id) or ''\"/>\n"
 "                        <br/>\n"
-"                        Vi ber dig vänligen att vidta nödvändiga åtgärder "
-"för att reglera detta belopp inom de närmaste 8 dagarna.\n"
+"                        Vi ber dig att betala detta inom de närmaste 8 dagarna.\n"
 "                        <br/>\n"
-"                        </p><div t-if=\"object._show_pay_now_button()\" "
-"class=\"d-flex\">\n"
-"                            <a t-att-href=\"'/my/invoices/overdue'\" "
-"class=\"btn btn-primary\">Betala nu</a>\n"
-"                        </div>\n"
-"                         Om du redan har gjort betalningen efter att ha "
-"mottagit detta meddelande, vänligen bortse från det.\n"
-"                        Vår ekonomiavdelning finns tillgänglig om du "
-"behöver hjälp eller har några frågor.\n"
+"                        <t t-if=\"ctx.get('interest_amount') or ctx.get('fee_amount')\">\n"
+"                            <p>\n"
+"                                Dröjsmålsränta och förseningsersättning läggs på denna faktura:\n"
+"                                <t t-if=\"ctx.get('fee_amount')\">\n"
+"                                    <br/>Förseningsersättning: <t t-out=\"format_amount(ctx.get('fee_amount'), object.currency_id)\"/>\n"
+"                                </t>\n"
+"                                <t t-if=\"ctx.get('interest_amount')\">\n"
+"                                    <br/>Dröjsmålsränta: <t t-out=\"format_amount(ctx.get('interest_amount'), object.currency_id)\"/>\n"
+"                                    (ränta <t t-out=\"ctx.get('interest_rate')\"/> % i <t t-out=\"ctx.get('interest_days')\"/> dagar)\n"
+"                                </t>\n"
+"                                <br/>Nytt totalbelopp: <t t-out=\"format_amount(ctx.get('new_total'), object.currency_id)\"/>\n"
+"                            </p>\n"
+"                        </t>\n"
+"                        Har du redan betalat efter att ha fått detta meddelande kan du bortse från det.\n"
+"                        Vår ekonomiavdelning finns till hands om du behöver hjälp eller har frågor.\n"
 "                        <br/>\n"
-"                        Tack för ditt samarbete.\n"
+"                        Tack för din hjälp.\n"
 "                        <br/>\n"
-"                        Vänligen,\n"
-"                        <t t-if=\"not is_html_empty(object."
-"_get_reminder_responsible().signature)\">\n"
+"                        Med vänliga hälsningar,\n"
+"                        <t t-if=\"not is_html_empty(object._get_reminder_responsible().signature)\">\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"signature\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().signature\"/>\n"
 "                        </t>\n"
 "                        <t t-else=\"\">\n"
 "                            <br/>\n"
 "                            --\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"name\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().name\"/>\n"
 "                        </t>\n"
-"                    \n"
+"                    </p>\n"
 "                </div>\n"
 "            "
 
@@ -125,40 +117,27 @@ msgstr ""
 msgid ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "                    <p>\n"
-"                        <t t-if=\"object.id != object.commercial_partner_id."
-"id\">Dear <t t-out=\"object.name or ''\"/> (<t t-out=\"object."
-"commercial_partner_id.name or ''\"/>),</t>\n"
-"                        <t t-else=\"\">Dear <t t-out=\"object.name or ''\"/"
-">,</t>\n"
+"                        <t t-if=\"object.partner_id.id != object.commercial_partner_id.id\">Dear <t t-out=\"object.commercial_partner_id.name or ''\"/> (<t t-out=\"object.partner_id.name or ''\"/>),</t>\n"
+"                        <t t-else=\"\">Dear <t t-out=\"object.commercial_partner_id.name or ''\"/>,</t>\n"
 "                        <br/>\n"
-"                        We are disappointed to see that despite sending a "
-"reminder, that your account is now seriously overdue.\n"
+"                        We are disappointed to see that despite sending a reminder, that your account is now seriously overdue.\n"
 "                        <br/>\n"
-"                        It is essential that immediate payment is made, "
-"otherwise we will have to consider placing a stop on your account which "
-"means that we will no longer be able to supply your company with (goods/"
-"services). Please, take appropriate measures in order to carry out this "
-"payment in the next 8 days.\n"
+"                        It is essential that immediate payment is made, otherwise we will have to consider placing a stop on your account which means that we will no longer be able to supply your company with (goods/services). Please, take appropriate measures in order to carry out this payment in the next 8 days.\n"
 "                        <br/>\n"
-"                        If there is a problem with paying invoice that we "
-"are not aware of, do not hesitate to contact our accounting department, so "
-"that we can resolve the matter quickly.\n"
+"                        If there is a problem with paying invoice that we are not aware of, do not hesitate to contact our accounting department, so that we can resolve the matter quickly.\n"
 "                        <br/>\n"
 "                        Details of due payments is printed below.\n"
 "                        <br/>\n"
 "                        Best Regards,\n"
-"                        <t t-if=\"not is_html_empty(object."
-"_get_reminder_responsible().signature)\">\n"
+"                        <t t-if=\"not is_html_empty(object._get_reminder_responsible().signature)\">\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"signature\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().signature\"/>\n"
 "                        </t>\n"
 "                        <t t-else=\"\">\n"
 "                            <br/>\n"
 "                            --\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"name\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().name\"/>\n"
 "                        </t>\n"
 "                    </p>\n"
 "                </div>\n"
@@ -166,41 +145,27 @@ msgid ""
 msgstr ""
 "<div style=\"margin: 0px; padding: 0px;\">\n"
 "                    <p>\n"
-"                        <t t-if=\"object.id != object.commercial_partner_id."
-"id\">Hej <t t-out=\"object.name or ''\"/> (<t t-out=\"object."
-"commercial_partner_id.name or ''\"/>),</t>\n"
-"                        <t t-else=\"\">Hej <t t-out=\"object.name or ''\"/>,"
-"</t>\n"
+"                        <t t-if=\"object.partner_id.id != object.commercial_partner_id.id\">Hej <t t-out=\"object.commercial_partner_id.name or ''\"/> (<t t-out=\"object.partner_id.name or ''\"/>),</t>\n"
+"                        <t t-else=\"\">Hej <t t-out=\"object.commercial_partner_id.name or ''\"/>,</t>\n"
 "                        <br/>\n"
-"                        Vi är besvikna över att se att trots att vi skickat "
-"en påminnelse, så är ditt konto nu allvarligt försenat.\n"
+"                        Vi ser tyvärr att ditt konto trots tidigare påminnelse nu är allvarligt förfallet.\n"
 "                        <br/>\n"
-"                        Det är viktigt att omedelbar betalning sker, annars "
-"måste vi överväga att sätta ett stopp på ditt konto vilket innebär att vi "
-"inte längre kommer att kunna förse ditt företag med (varor/tjänster). "
-"Vänligen vidta lämpliga åtgärder för att genomföra denna betalning inom de "
-"närmaste 8 dagarna.\n"
+"                        Omedelbar betalning är nödvändig, annars måste vi överväga att stoppa ditt konto och kan då inte längre leverera (varor/tjänster). Vidta vänligen åtgärder för betalning inom de närmaste 8 dagarna.\n"
 "                        <br/>\n"
-"                        Om det uppstår problem med betalningen av fakturan "
-"som vi inte känner till, tveka inte att kontakta vår ekonomiavdelning, så "
-"att vi snabbt kan lösa problemet.\n"
+"                        Finns det ett problem med betalningen som vi inte känner till, kontakta gärna vår ekonomiavdelning så vi kan lösa saken snabbt.\n"
 "                        <br/>\n"
-"                        Detaljer om förfallna betalningar finns utskrivna "
-"nedan.\n"
+"                        Uppgifter om förfallna betalningar följer nedan.\n"
 "                        <br/>\n"
-"                        Vänligeh,\n"
-"                        <t t-if=\"not is_html_empty(object."
-"_get_reminder_responsible().signature)\">\n"
+"                        Med vänliga hälsningar,\n"
+"                        <t t-if=\"not is_html_empty(object._get_reminder_responsible().signature)\">\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"signature\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().signature\"/>\n"
 "                        </t>\n"
 "                        <t t-else=\"\">\n"
 "                            <br/>\n"
 "                            --\n"
 "                            <br/>\n"
-"                            <t t-out=\"object._get_reminder_responsible()."
-"name\"/>\n"
+"                            <t t-out=\"object._get_reminder_responsible().name\"/>\n"
 "                        </t>\n"
 "                    </p>\n"
 "                </div>\n"
@@ -241,12 +206,33 @@ msgid "Account Report Followup; Execute followup"
 msgstr "Uppföljning av kontoplan; Utför uppföljning"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__interest_account_id
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__interest_account_id
+msgid ""
+"Account for interest on arrears. Default in the Swedish chart is 8310 "
+"Ränteintäkter från omsättningstillgångar."
+msgstr ""
+"Konto för dröjsmålsränta. Standard i den svenska kontoplanen är 8310 "
+"Ränteintäkter från omsättningstillgångar."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__fee_account_id
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__fee_account_id
+msgid ""
+"Account for the late payment fee. No standard BAS account exists; pick an "
+"own income account (3740 or another 3xxx)."
+msgstr ""
+"Konto för förseningsersättning. Något standardkonto i BAS finns inte; välj "
+"ett eget intäktskonto (3740 eller annat 3xxx)."
+
+#. module: account_due_reminder
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
 msgid "Actions"
 msgstr "Åtgärder"
 
 #. module: account_due_reminder
 #: model:ir.model.fields.selection,name:account_due_reminder.selection__account_payment_plan__state__active
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
 msgid "Active"
 msgstr "Aktiv"
 
@@ -278,6 +264,16 @@ msgid "Add followers"
 msgstr "Lägg till följare"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__interest_margin
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__interest_margin
+msgid ""
+"Added to the Riksbank reference rate to get the interest on arrears "
+"(Räntelag 1975:635 6 §: reference rate + 8 percentage points)."
+msgstr ""
+"Läggs till Riksbankens referensränta för att få dröjsmålsräntan (Räntelag "
+"1975:635 6 §: referensränta + 8 procentenheter)."
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__attach_invoices
 msgid "Attach Invoices"
 msgstr "Bifoga fakturor"
@@ -294,10 +290,55 @@ msgid "Cancel"
 msgstr "Avbryt"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__charge_interest
+msgid "Charge interest"
+msgstr "Ta ut dröjsmålsränta"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_payment_reminder_line__charge_interest
+msgid ""
+"Charge interest on arrears (dröjsmålsränta) on overdue invoices when this "
+"reminder is sent: the Riksbank reference rate plus the company's margin "
+"(Räntelag 1975:635 6 §)."
+msgstr ""
+"Ta ut dröjsmålsränta på förfallna fakturor när denna påminnelse skickas: "
+"Riksbankens referensränta plus bolagets marginal (Räntelag 1975:635 6 §)."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__charge_fee
+msgid "Charge late payment fee"
+msgstr "Ta ut förseningsersättning"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_payment_reminder_line__charge_fee
+msgid ""
+"Charge the late payment fee (förseningsersättning) when this reminder is "
+"sent. Applies to businesses only (Lag 1981:739 4 a §); a private customer is"
+" never charged."
+msgstr ""
+"Ta ut förseningsersättning när denna påminnelse skickas. Gäller bara "
+"näringsidkare (Lag 1981:739 4 a §); en privatperson debiteras aldrig."
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
+msgid "Charges"
+msgstr "Avgifter"
+
+#. module: account_due_reminder
+#: model:ir.model,name:account_due_reminder.model_res_company
+msgid "Companies"
+msgstr "Bolag"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__company_id
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__company_id
 msgid "Company"
 msgstr "Företag"
+
+#. module: account_due_reminder
+#: model:ir.model,name:account_due_reminder.model_res_config_settings
+msgid "Config Settings"
+msgstr "Inställningar"
 
 #. module: account_due_reminder
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
@@ -371,12 +412,29 @@ msgid "Due Days"
 msgstr "Förfallodagar"
 
 #. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
+msgid "End Date"
+msgstr "Slutdatum"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__feared_loss_entry
 msgid "Feared Loss"
 msgstr "Fruktad förlust"
 
 #. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Fee account"
+msgstr "Avgiftskonto"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_bank_statement_line__reminder_fee_snapshot
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_move__reminder_fee_snapshot
+msgid "Fee snapshot"
+msgstr "Avgiftsögonblickbild"
+
+#. module: account_due_reminder
 #: model:ir.actions.act_window,name:account_due_reminder.action_account_payment_reminder_line
+#: model:ir.ui.menu,name:account_due_reminder.menu_payment_reminder_line
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_tree
 msgid "Follow-up Reminder"
@@ -387,14 +445,11 @@ msgstr "Påminnelse om uppföljning"
 #: model_terms:ir.actions.act_window,help:account_due_reminder.action_account_payment_reminder_line
 msgid ""
 "For each step, specify the actions to be taken and delay in days. It is\n"
-"                possible to use print and e-mail templates to send specific "
-"messages to\n"
+"                possible to use print and e-mail templates to send specific messages to\n"
 "                the customer."
 msgstr ""
-"För varje steg ska du ange vilka åtgärder som ska vidtas och fördröjningen "
-"i dagar. Det är\n"
-"                är möjligt att använda utskrifts- och e-postmallar för att "
-"skicka specifika meddelanden till\n"
+"För varje steg ska du ange vilka åtgärder som ska vidtas och fördröjningen i dagar. Det är\n"
+"                är möjligt att använda utskrifts- och e-postmallar för att skicka specifika meddelanden till\n"
 "                till kunden."
 
 #. module: account_due_reminder
@@ -412,8 +467,64 @@ msgstr ""
 
 #. module: account_due_reminder
 #: model:ir.model.fields.selection,name:account_due_reminder.selection__account_payment_plan__state__inactive
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
 msgid "Inactive"
 msgstr "Inaktiv"
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Interest account"
+msgstr "Räntekonto"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__interest_minimum
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__interest_minimum
+msgid ""
+"Interest below this amount is calculated but not charged. Zero charges every"
+" interest amount, however small."
+msgstr ""
+"Ränta under detta belopp beräknas men tas inte ut. Noll tar ut varje "
+"räntebelopp, hur litet det än är."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_bank_statement_line__reminder_interest_charged
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_move__reminder_interest_charged
+msgid "Interest charged"
+msgstr "Ränta debiterad"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__interest_account_id
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__interest_account_id
+msgid "Interest income account"
+msgstr "Konto för ränteintäkt"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__interest_margin
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__interest_margin
+msgid "Interest margin (percentage points)"
+msgstr "Räntemarginal (procentenheter)"
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Interest on Arrears and Late Payment Fee"
+msgstr "Dröjsmålsränta och förseningsersättning"
+
+#. module: account_due_reminder
+#. odoo-python
+#: code:addons/account_due_reminder/models/account_move.py:0
+msgid "Interest on arrears"
+msgstr "Dröjsmålsränta"
+
+#. module: account_due_reminder
+#: model:ir.model,name:account_due_reminder.model_l10n_se_due_reminder_interest
+msgid "Interest on arrears (Räntelag 1975:635)"
+msgstr "Dröjsmålsränta (Räntelag 1975:635)"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_bank_statement_line__reminder_interest_snapshot
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_move__reminder_interest_snapshot
+msgid "Interest snapshot"
+msgstr "Ränteögonblickbild"
 
 #. module: account_due_reminder
 #: model:ir.model,name:account_due_reminder.model_account_move
@@ -439,6 +550,37 @@ msgid "Last Updated on"
 msgstr "Senast uppdaterad den"
 
 #. module: account_due_reminder
+#. odoo-python
+#: code:addons/account_due_reminder/models/account_move.py:0
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__fee_amount
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__fee_amount
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Late payment fee"
+msgstr "Förseningsersättning"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__fee_account_id
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__fee_account_id
+msgid "Late payment fee account"
+msgstr "Konto för förseningsersättning"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__fee_amount
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__fee_amount
+msgid ""
+"Late payment fee between businesses (Lag 1981:739 4 a §, Lag 2013:56: 450 "
+"kronor)."
+msgstr ""
+"Förseningsersättning mellan näringsidkare (Lag 1981:739 4 a §, Lag 2013:56: "
+"450 kronor)."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_bank_statement_line__reminder_fee_charged
+#: model:ir.model.fields,field_description:account_due_reminder.field_account_move__reminder_fee_charged
+msgid "Late payment fee charged"
+msgstr "Förseningsersättning debiterad"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__mail_template_id
 msgid "Mail Template"
 msgstr "Mall för e-post"
@@ -447,6 +589,18 @@ msgstr "Mall för e-post"
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_filter
 msgid "Manual"
 msgstr "Manuell"
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Margin (pp)"
+msgstr "Marginal (pp)"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__interest_minimum
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__interest_minimum
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Minimum interest"
+msgstr "Minsta ränta"
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__name
@@ -458,6 +612,17 @@ msgstr "Namn"
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_move__next_reminder_date
 msgid "Next Reminder"
 msgstr "Nästa påminnelse"
+
+#. module: account_due_reminder
+#. odoo-python
+#: code:addons/account_due_reminder/models/due_reminder_interest.p.py:0
+#: code:addons/account_due_reminder/models/due_reminder_interest.py:0
+msgid ""
+"No reference rate (referensränta) is known for %(dates)s. No interest is "
+"charged until one is available or set manually on the company."
+msgstr ""
+"Ingen referensränta är känd för %(dates)s. Ingen ränta tas ut förrän en "
+"finns eller sätts manuellt på bolaget."
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__activity_note
@@ -476,13 +641,14 @@ msgstr "Alternativ"
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__partner_id
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
 msgid "Partner"
 msgstr "Partner"
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__duration
-msgid "Payment Duration"
-msgstr "Betalningstid"
+msgid "Payment Duration (Months)"
+msgstr "Betalningstid (månader)"
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__end_date
@@ -498,11 +664,12 @@ msgstr "Betalningens slutdatum"
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_account_payment_plan_form
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_account_payment_plan_tree
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_account_payment_plan_wizard_form
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
 msgid "Payment Plan"
 msgstr "Betalningsplan"
 
 #. module: account_due_reminder
-#: model:ir.ui.menu,name:account_due_reminder.account_payment_reminder_menu
+#: model:ir.ui.menu,name:account_due_reminder.menu_account_payment_plan
 #: model:mail.template,name:account_due_reminder.reminder_email_template_1
 msgid "Payment Reminder"
 msgstr "Påminnelse om betalning"
@@ -521,6 +688,23 @@ msgstr "Betalningens startdatum"
 #: model:ir.model,name:account_due_reminder.model_account_payment_term
 msgid "Payment Terms"
 msgstr "Betalningsvillkor"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_company__reference_rate_manual
+#: model:ir.model.fields,field_description:account_due_reminder.field_res_config_settings__reference_rate_manual
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid "Reference rate manual (%)"
+msgstr "Referensränta manuell (%)"
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_res_company__reference_rate_manual
+#: model:ir.model.fields,help:account_due_reminder.field_res_config_settings__reference_rate_manual
+msgid ""
+"Reference rate to use when no observation is available from the Riksbank. "
+"Only used as a fallback — a fetched rate always wins."
+msgstr ""
+"Referensränta att använda när ingen observation finns från Riksbanken. "
+"Används bara som reserv — en hämtad ränta vinner alltid."
 
 #. module: account_due_reminder
 #: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
@@ -547,6 +731,14 @@ msgstr "Påminnelser skickade"
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__activity_default_responsible_type
 msgid "Responsible"
 msgstr "Ansvarig"
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.res_config_settings_view_form_reminder_charges
+msgid ""
+"Räntelag 1975:635 6 § (reference rate + 8 pp) and Lag 1981:739 4 a § (450 "
+"kr)"
+msgstr ""
+"Räntelag 1975:635 6 § (referensränta + 8 pp) och Lag 1981:739 4 a § (450 kr)"
 
 #. module: account_due_reminder
 #: model:ir.model.fields.selection,name:account_due_reminder.selection__payment_reminder_line__activity_default_responsible_type__salesperson
@@ -579,12 +771,35 @@ msgid "Send SMS Message"
 msgstr "Skicka SMS meddelande"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_account_bank_statement_line__reminder_interest_charged
+#: model:ir.model.fields,help:account_due_reminder.field_account_move__reminder_interest_charged
+msgid ""
+"Set when interest on arrears has been added to this invoice by the reminder "
+"flow."
+msgstr "Sätts när dröjsmålsränta har lagts på fakturan av påminnelseflödet."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_account_bank_statement_line__reminder_fee_charged
+#: model:ir.model.fields,help:account_due_reminder.field_account_move__reminder_fee_charged
+msgid ""
+"Set when the late payment fee has been added to this invoice by the reminder"
+" flow."
+msgstr ""
+"Sätts när förseningsersättning har lagts på fakturan av påminnelseflödet."
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__sms_template_id
 msgid "Sms Template"
 msgstr "Mall för sms"
 
 #. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
+msgid "Start Date"
+msgstr "Startdatum"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__state
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_plan_filter
 msgid "State"
 msgstr "Läge"
 
@@ -599,6 +814,24 @@ msgid "Tax"
 msgstr "Skatt"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_account_bank_statement_line__reminder_fee_snapshot
+#: model:ir.model.fields,help:account_due_reminder.field_account_move__reminder_fee_snapshot
+msgid "The fee as it was when charged: amount and the legal basis."
+msgstr "Avgiften som den var när den debiterades: belopp och lagrum."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_account_bank_statement_line__reminder_interest_snapshot
+#: model:ir.model.fields,help:account_due_reminder.field_account_move__reminder_interest_snapshot
+msgid ""
+"The interest calculation as it was when charged: reference rates, margin, "
+"days and amounts. A later change of the reference rate never moves a charged"
+" interest."
+msgstr ""
+"Ränteberäkningen som den var när den debiterades: referensräntor, marginal, "
+"dagar och belopp. En senare ändring av referensräntan ändrar aldrig en "
+"debiterad ränta."
+
+#. module: account_due_reminder
 #: model:ir.model.fields,help:account_due_reminder.field_payment_reminder_line__delay
 msgid ""
 "The number of days after the due date of the invoice to wait before sending "
@@ -607,6 +840,23 @@ msgid ""
 msgstr ""
 "Antal dagar efter fakturans förfallodag som påminnelsen ska skickas. Kan "
 "vara negativ om du vill skicka påminnelsen före fakturans förfallodag."
+
+#. module: account_due_reminder
+#: model_terms:ir.ui.view,arch_db:account_due_reminder.view_account_payment_reminder_line_form
+msgid ""
+"The reminder e-mail template can show\n"
+"                                        <code>interest_amount</code>,\n"
+"                                        <code>interest_rate</code>,\n"
+"                                        <code>interest_days</code>,\n"
+"                                        <code>fee_amount</code> and\n"
+"                                        <code>new_total</code> when the charges are on."
+msgstr ""
+"Påminnelsemallen kan visa\n"
+"                                        <code>interest_amount</code>,\n"
+"                                        <code>interest_rate</code>,\n"
+"                                        <code>interest_days</code>,\n"
+"                                        <code>fee_amount</code> and\n"
+"                                        <code>new_total</code> when the charges are on."
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__untaxed_amount
@@ -632,8 +882,8 @@ msgstr "t.ex. Första påminnelsen via e-post"
 #: model:mail.template,subject:account_due_reminder.reminder_email_template_1
 #: model:mail.template,subject:account_due_reminder.reminder_email_template_2
 msgid ""
-"{{ (object.company_id or object._get_reminder_responsible().company_id)."
-"name }} Payment Reminder - {{ object.commercial_company_name }}"
+"{{ (object.company_id or object._get_reminder_responsible().company_id).name"
+" }} Payment Reminder - {{ object.partner_id.name }}"
 msgstr ""
-"{{ (object.company_id or object._get_reminder_responsible().company_id)."
-"name }} Betalningspåminnelse - {{ object.commercial_company_name }}"
+"{{ (object.company_id or object._get_reminder_responsible().company_id).name"
+" }} Betalningspåminnelse - {{ object.partner_id.name }}"
