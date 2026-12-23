@@ -454,6 +454,7 @@ account_move_tier_validation_implement/views/tier_review.xml
 account_move_tier_validation_implement/wizard/comment_wizard.py
 account_move_tier_validation_report/static/description/index.html
 account_move_tier_validation_report/views/tier_review_report.xml
+account_openupgrade_migrate_guard/static/description/index.html
 account_partner_statement/views/open_items_report.xml
 account_payment_order_autogiro/data/account_payment_mode.xml
 account_payment_order_autogiro/models/account_move.py
