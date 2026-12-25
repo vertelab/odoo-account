@@ -9,6 +9,7 @@
                 <field name="delay"/>
                 <field name="send_email"/>
                 <field name="send_sms"/>
+                <field name="send_kivra" optional="hide"/>
                 <field name="auto_execute"/>
                 <field name="charge_interest"/>
                 <field name="charge_fee"/>
@@ -38,6 +39,9 @@
                                     <group colspan="1">
                                         <field name="send_email"/>
                                         <field name="send_sms"/>
+                                        <field name="kivra_available" invisible="1"/>
+                                        <field name="send_kivra"
+                                               invisible="not kivra_available"/>
                                     </group>
                                     <group colspan="2">
                                         <field name="mail_template_id" string="Content Template" invisible="not send_email"/>

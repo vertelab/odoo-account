@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261101\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 17:30+0000\n"
-"PO-Revision-Date: 2026-12-23 17:30+0000\n"
+"POT-Creation-Date: 2026-12-25 18:02+0000\n"
+"PO-Revision-Date: 2026-12-25 18:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -532,6 +532,11 @@ msgid "Journal Entry"
 msgstr "Verifikat"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__kivra_available
+msgid "Kivra available"
+msgstr "Kivra tillgängligt"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_bank_statement_line__last_reminder_id
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_move__last_reminder_id
 msgid "Last Reminder Sent"
@@ -771,6 +776,20 @@ msgid "Send SMS Message"
 msgstr "Skicka SMS meddelande"
 
 #. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_payment_reminder_line__send_kivra
+msgid ""
+"Send the reminder through Kivra (type invoice.reminder) when the "
+"l10n_se_kivra module is installed. No template is needed."
+msgstr ""
+"Skicka påminnelsen via Kivra (typ invoice.reminder) när modulen "
+"l10n_se_kivra är installerad. Ingen mall behövs."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,field_description:account_due_reminder.field_payment_reminder_line__send_kivra
+msgid "Send via Kivra"
+msgstr "Skicka via Kivra"
+
+#. module: account_due_reminder
 #: model:ir.model.fields,help:account_due_reminder.field_account_bank_statement_line__reminder_interest_charged
 #: model:ir.model.fields,help:account_due_reminder.field_account_move__reminder_interest_charged
 msgid ""
@@ -857,6 +876,11 @@ msgstr ""
 "                                        <code>interest_days</code>,\n"
 "                                        <code>fee_amount</code> and\n"
 "                                        <code>new_total</code> when the charges are on."
+
+#. module: account_due_reminder
+#: model:ir.model.fields,help:account_due_reminder.field_payment_reminder_line__kivra_available
+msgid "True when the l10n_se_kivra module is installed."
+msgstr "Sant när modulen l10n_se_kivra är installerad."
 
 #. module: account_due_reminder
 #: model:ir.model.fields,field_description:account_due_reminder.field_account_payment_plan__untaxed_amount

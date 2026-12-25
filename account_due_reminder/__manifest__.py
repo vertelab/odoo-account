@@ -21,7 +21,7 @@
 
 {
     'name': 'Account: Invoice Payment Reminder',
-    'version': '1.2.0',
+    'version': '1.2.1',
     'summary': 'Sends automatic payment reminders for overdue invoices.',
     'category': 'Accounting',
     'description': '''

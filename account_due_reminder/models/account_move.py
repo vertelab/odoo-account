@@ -86,6 +86,11 @@ class AccountMove(models.Model):
         if reminder_line.send_sms and reminder_line.sms_template_id:
             reminder_line.sms_template_id._send(self.ids)
 
+        # Kivra is an optional channel: `send_reminder` exists only when
+        # l10n_se_kivra is installed (no dependency in this direction).
+        if reminder_line.send_kivra and hasattr(self, 'send_reminder'):
+            self.send_reminder()
+
         if reminder_line.create_activity and reminder_line.activity_type_id:
             responsible = self._get_reminder_responsible(reminder_line)
             self.activity_schedule(

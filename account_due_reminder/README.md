@@ -94,3 +94,23 @@ templates show them when a charge was added.
 (`total_overdue`, `commercial_company_name`, `_show_pay_now_button`, `lang`).
 They are now on `account.move` and render. `_get_reminder_responsible()` takes
 its reminder line as optional, because the template calls it without one.
+
+## Version 18.0.1.2.1 — Kivra as a reminder channel
+
+`send_kivra` on `payment.reminder.line` sends the reminder through Kivra
+(type `invoice.reminder`) instead of — or in addition to — e-mail and SMS.
+It needs no template: Kivra builds the content from the invoice PDF and the
+invoice's OCR number.
+
+The channel is **optional and one-way**. `account_due_reminder` does not
+depend on `l10n_se_kivra`; `_send_payment_reminder` checks
+`hasattr(self, 'send_reminder')` and calls it only when the module that
+defines it is installed.
+
+| Field | Meaning |
+|---|---|
+| `send_kivra` | Send this step via Kivra |
+| `kivra_available` | Computed: true when `l10n_se_kivra` is installed — hides the checkbox otherwise |
+
+No cron of its own: the reminder is sent from `_send_payment_reminder`, the
+same place as the e-mail, SMS and activity.

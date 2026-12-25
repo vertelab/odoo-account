@@ -35,6 +35,18 @@ class PaymentReminderLine(models.Model):
     sms_template_id = fields.Many2one(comodel_name='sms.template', domain="[('model', '=', 'account.move')]")
     send_sms = fields.Boolean('Send SMS Message')
 
+    # Kivra (l10n_se_kivra) is an optional channel: no template is needed —
+    # Kivra builds the content (the invoice PDF + the invoice's OCR number)
+    # and the type is `invoice.reminder`. Without l10n_se_kivra the field is
+    # hidden and the branch never runs.
+    send_kivra = fields.Boolean(
+        'Send via Kivra',
+        help="Send the reminder through Kivra (type invoice.reminder) when "
+             "the l10n_se_kivra module is installed. No template is needed.")
+    kivra_available = fields.Boolean(
+        string="Kivra available", compute='_compute_kivra_available',
+        help="True when the l10n_se_kivra module is installed.")
+
     create_activity = fields.Boolean(string='Schedule Activity')
     activity_summary = fields.Char(string='Summary')
     activity_note = fields.Text(string='Note')
@@ -66,6 +78,16 @@ class PaymentReminderLine(models.Model):
         ('uniq_name', 'unique(company_id, name)',
          'A follow-up action name must be unique. This name is already set to another action.'),
     ]
+
+    @api.model
+    def _kivra_module_installed(self):
+        return bool(self.env['ir.module.module'].sudo().search_count([
+            ('name', '=', 'l10n_se_kivra'), ('state', '=', 'installed')]))
+
+    def _compute_kivra_available(self):
+        available = self._kivra_module_installed()
+        for line in self:
+            line.kivra_available = available
 
     @api.onchange('auto_execute')
     def _onchange_auto_execute(self):
