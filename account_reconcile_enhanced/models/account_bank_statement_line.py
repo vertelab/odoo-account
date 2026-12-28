@@ -1,9 +1,12 @@
 # Copyright 2026 - Odoo Community Association (OCA)
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import logging
 from collections import Counter
 
 from odoo import Command, models
+
+_logger = logging.getLogger(__name__)
 
 
 class AccountBankStatementLine(models.Model):
@@ -380,7 +383,39 @@ class AccountBankStatementLine(models.Model):
             order="date_stop desc",
         )
         # ``vat_momsbetala`` is a non-stored computed field, so filter in Python.
-        return declarations.filtered(lambda d: d.vat_momsbetala)[:1]
+        declarations = declarations.filtered(lambda d: d.vat_momsbetala)
+        if not declarations:
+            return declarations
+        # Match on the amount being reconciled. Taking the newest declaration
+        # outright (``[:1]``) booked the transfer against whichever period was
+        # last declared, e.g. a May payment against October's 211 611 instead
+        # of May's 384 589 -- the 1630 debt and the payment then no longer
+        # cancel out. ``_create_tax_account_transfer`` rounds to whole kronor,
+        # so compare the rounded amounts.
+        amount = 0.0
+        for line_vals in data:
+            account = line_vals.get("account_id")
+            if account and isinstance(account, (list, tuple)) and account[0] == tax_account.id:
+                amount += abs(line_vals.get("debit") or 0.0)
+                amount += abs(line_vals.get("credit") or 0.0)
+        if self.company_id.currency_id.is_zero(amount):
+            return declarations[:1]
+        rounded = round(amount)
+        matched = declarations.filtered(
+            lambda d: round(d.vat_momsbetala) == rounded
+        )
+        if matched:
+            return matched[:1]
+        # No declaration with that amount (e.g. the payment covers several
+        # periods). Fall back to the newest one so the old behaviour is kept.
+        _logger.warning(
+            "No VAT declaration for the reconciled amount %s on account 1630; "
+            "falling back to the newest declaration with VAT to pay (%s, %s).",
+            amount,
+            declarations[0].name,
+            declarations[0].vat_momsbetala,
+        )
+        return declarations[:1]
 
     def _vat_reconcile_settlement(self, declaration, transfer):
         """Reconcile the two sides of the VAT settlement.
