@@ -681,3 +681,6 @@ tier_validation_reminder/data/mail.xml
 tier_validation_reminder/static/description/index.html
 account_openupgrade_migrate_guard/static/description/index.html
 account_export_import_invoice/security/ir.access.csv
+account_asset_management_component/security/ir.access.csv
+account_mis_cash_flow_extended/security/ir.access.csv
+account_mis_period_wizard/security/ir.access.csv
