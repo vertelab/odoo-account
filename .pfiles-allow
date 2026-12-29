@@ -637,8 +637,6 @@ account_asset_management_report/views/account_asset_view.xml
 account_enablebanking/models/enable_banking_mixin.py
 account_export_import_invoice/security/ir.access.csv
 account_export_import_invoice/security/ir.model.access.csv
-account_fiscal_year_vrtl/wizard/account_move_period_correction_view.xml
-account_fiscal_year_vrtl/wizard/account_period_seal_view.xml
 account_fortnox_delivery/models/account_invoice.py
 account_fortnox_delivery/models/delivery_carrier.py
 account_fortnox_delivery/views/delivery_carrier_view.xml
