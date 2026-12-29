@@ -84,6 +84,9 @@ class ResPartnerBank(models.Model):
     # NULLS NOT DISTINCT (PG 15+): a missing currency must NOT open the door
     # for duplicates, so two rows with the same iban and no currency still
     # collide — the same strictness as before.
+    #
+    # 19.0 replaced _sql_constraints with models.Constraint, so the two forms
+    # are edition-specific while the rule itself is not.
     _sql_constraints = [
         (
             "unique_number",
