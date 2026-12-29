@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_reminder_charges" model="ir.ui.view">
+        <field name="name">res.config.settings.form.reminder.charges</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='account']" position="inside">
+                <block title="Interest on Arrears and Late Payment Fee"
+                       name="reminder_charges">
+                    <setting id="reminder_charges_setting"
+                             help="Räntelag 1975:635 6 § (reference rate + 8 pp) and Lag 1981:739 4 a § (450 kr)">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="interest_margin" string="Margin (pp)" class="col-lg-4 o_light_label"/>
+                                <field name="interest_margin"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="interest_minimum" string="Minimum interest" class="col-lg-4 o_light_label"/>
+                                <field name="interest_minimum"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="interest_account_id" string="Interest account" class="col-lg-4 o_light_label"/>
+                                <field name="interest_account_id" options="{'no_create': True}"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="fee_amount" string="Late payment fee" class="col-lg-4 o_light_label"/>
+                                <field name="fee_amount"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="fee_account_id" string="Fee account" class="col-lg-4 o_light_label"/>
+                                <field name="fee_account_id" options="{'no_create': True}"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="reference_rate_manual" string="Reference rate manual (%)" class="col-lg-4 o_light_label"/>
+                                <field name="reference_rate_manual"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -73,6 +73,27 @@ class ResPartnerBank(models.Model):
     _name = "res.partner.bank"
     _inherit = ["res.partner.bank", "enable.banking.api.mixin"]
 
+    # The base constraint is unique(sanitized_acc_number, partner_id). That
+    # forbids a second row for the same iban, which is exactly what Revolut
+    # needs: it gives EVERY currency account the same iban and tells them
+    # apart by currency only. Two rows (same iban, different currency) are
+    # legitimate.
+    #
+    # Same key ('unique_number') as the base constraint on purpose — Odoo
+    # merges _sql_constraints by key, so this replaces the base definition
+    # instead of adding a second one.
+    #
+    # NULLS NOT DISTINCT (PG 15+): a missing currency must NOT open the door
+    # for duplicates, so two rows with the same iban and no currency still
+    # collide — the same strictness as before.
+    _sql_constraints = [
+        (
+            "unique_number",
+            "unique nulls not distinct (sanitized_acc_number, currency_id, partner_id)",
+            "The combination Account Number/Currency/Partner must be unique.",
+        ),
+    ]
+
     account_uuid = fields.Char(
         string="Account UUID",
         help="Enable Banking account identifier, filled in by Sync Accounts.",
@@ -128,6 +149,21 @@ class ResPartnerBank(models.Model):
             codes[account.id] = code
         return codes
 
+    def _journal_name(self, code=False):
+        """Name the journal after the account, with the currency when it is
+        not the company currency.
+
+        Several accounts can share one iban (Revolut gives the same iban to
+        every currency account). The name is what the user sees on the
+        dashboard, so the currency has to be part of it.
+        """
+        self.ensure_one()
+        name = self.acc_number or code
+        currency = self.currency_id or self.env.company.currency_id
+        if currency and currency != self.env.company.currency_id:
+            name = f"{name} ({currency.name})"
+        return name
+
     def action_create_account_journal(self):
         self.ensure_one()
         Journal = self.env["account.journal"]
@@ -143,7 +179,7 @@ class ResPartnerBank(models.Model):
         code = self._journal_code()
         journal = Journal.create(
             {
-                "name": self.acc_number or code,
+                "name": self._journal_name(code),
                 "code": code,
                 "type": "bank",
                 "bank_account_id": self.id,
