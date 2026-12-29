@@ -102,14 +102,10 @@ class AssetModify(models.TransientModel):
         required=True,
     )
     method_period = fields.Selection(
-        # Strängarna är oöversatta med flit: `_()` i en klasskropp körs vid
-        # modulimport, där ingen språkkontext finns, och Odoo loggar
-        # "no translation language detected, skipping translation".
-        # Selection-texter översätts i stället vid rendering.
         [
-            ("month", "Month"),
-            ("quarter", "Quarter"),
-            ("year", "Year"),
+            ("month", _("Month")),
+            ("quarter", _("Quarter")),
+            ("year", _("Year")),
         ],
         string='Number of Months in a Period',
         help="The amount of time between two depreciations",
