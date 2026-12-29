@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+asset_parent,asset_parent,asset.parent,project.group_project_manager,crud,

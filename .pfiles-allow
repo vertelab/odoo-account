@@ -665,3 +665,6 @@ account_reconciliation_widget_journal/models/reconcilation_widget.py
 account_reconciliation_widget_journal/views/account_journal_view.xml
 project_tags_company/models/project_tags.py
 res_config_quests/models/res_config_settings.py
+account_asset_management_component/security/ir.access.csv
+account_mis_cash_flow_extended/security/ir.access.csv
+account_mis_period_wizard/security/ir.access.csv
