@@ -84,9 +84,17 @@ class AccountReport(models.Model):
 
     @property
     def custom_handler_model_name(self):
-        """Technical name of the custom handler model, if any."""
+        """Technical name of the custom handler model, if any.
+
+        ``custom_handler_model_id`` points at ir.model, which an ordinary
+        accounting user may not read ("Access Rights" is required). The
+        handler is resolved on every report line, so the lookup has to be
+        sudo'ed or the report raises AccessError for everyone but an
+        administrator.
+        """
         self.ensure_one()
-        return self.custom_handler_model_id.model if self.custom_handler_model_id else None
+        handler = self.sudo().custom_handler_model_id
+        return handler.sudo().model if handler else None
 
     # ========================================================================
     # REPORT GENERATION — Core engine
