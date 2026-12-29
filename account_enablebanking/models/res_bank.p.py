@@ -86,6 +86,15 @@ class ResPartnerBank(models.Model):
     # NULLS NOT DISTINCT (PG 15+): a missing currency must NOT open the door
     # for duplicates, so two rows with the same iban and no currency still
     # collide — the same strictness as before.
+    #
+    # 19.0 replaced _sql_constraints with models.Constraint, so the two forms
+    # are edition-specific while the rule itself is not.
+    # #if VERSION >= "19.0"
+    _unique_number = models.Constraint(
+        "unique nulls not distinct (sanitized_acc_number, currency_id, partner_id)",
+        "The combination Account Number/Currency/Partner must be unique.",
+    )
+    # #else
     _sql_constraints = [
         (
             "unique_number",
@@ -93,6 +102,7 @@ class ResPartnerBank(models.Model):
             "The combination Account Number/Currency/Partner must be unique.",
         ),
     ]
+    # #endif
 
     account_uuid = fields.Char(
         string="Account UUID",
