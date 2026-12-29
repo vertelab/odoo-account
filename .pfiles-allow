@@ -703,5 +703,3 @@ tier_validation_reminder/models/tier.py
 tier_validation_reminder/static/description/index.html
 account_accountant_ce/data/account_accountant_cron.xml
 account_enablebanking/models/enable_banking_mixin.py
-account_fiscal_year_vrtl/wizard/account_move_period_correction_view.xml
-account_fiscal_year_vrtl/wizard/account_period_seal_view.xml
