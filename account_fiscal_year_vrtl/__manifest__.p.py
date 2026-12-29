@@ -51,8 +51,15 @@ Features:
         "views/res_config_settings_views.xml",
         # "views/onboarding_template.xml",  # BORTTAGEN 2026-10-29: account.onboarding.step saknas i Odoo 18
         "wizard/account_period_close_view.xml",
+        # Sealing (account.period.seal) and the correction wizard
+        # (account.move.period_correction) are 18.0-only: the models behind the
+        # views live in wizard/*.py and models/account_period.py (is_hard_locked),
+        # which do not exist on 19.0/20.0. Loading the views there fails the
+        # install with "Model not found".
+        # #if VERSION < "19.0"
         "wizard/account_period_seal_view.xml",
         "wizard/account_move_period_correction_view.xml",
+        # #endif
         # Last: the period form references action_account_period_seal, so the
         # wizard's action must already exist when the view loads.
         "views/account_period_views.xml",
