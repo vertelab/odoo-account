@@ -76,7 +76,7 @@ class Project(models.Model):
     def action_view_account_assets(self):
         return {
             'name': _('Assets'),
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'res_model': 'account.asset',
             'type': 'ir.actions.act_window',
             'domain': [('asset_parent_id', '=', self.id)],

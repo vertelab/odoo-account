@@ -39,7 +39,7 @@ class CashFlowForecastWizard(models.TransientModel):
         return {
                 'name': ('Cash Flow Forecast Line'),
                 'res_model': 'mis.cash_flow.forecast_line',
-                'view_mode': 'tree',
+                'view_mode': 'list',
                 'target': 'current',
                 'type': 'ir.actions.act_window',
             }
