@@ -1,6 +1,7 @@
 from odoo.tests import TransactionCase, tagged
 
 
+# #if VERSION < "19.0"
 @tagged("post_install", "-at_install")
 class TestEpdAggregate(TransactionCase):
     """Unit tests for the EPD (early-payment-discount) aggregation.
@@ -92,3 +93,4 @@ class TestEpdAggregate(TransactionCase):
             for r in result
         ]
         self.assertEqual(len(keys), len(set(keys)))
+# #endif

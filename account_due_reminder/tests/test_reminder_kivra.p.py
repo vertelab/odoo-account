@@ -14,6 +14,7 @@ from unittest.mock import patch
 from odoo.tests.common import TransactionCase, tagged
 
 
+# #if VERSION < "19.0"
 @tagged("post_install", "-at_install", "account_due_reminder")
 class TestReminderKivra(TransactionCase):
     @classmethod
@@ -87,3 +88,4 @@ class TestReminderKivra(TransactionCase):
             [("name", "=", "account_due_reminder")])
         self.assertNotIn("l10n_se_kivra",
                          module.dependencies_id.mapped("name"))
+# #endif

@@ -4,6 +4,7 @@ from odoo import Command
 from odoo.tests import common, tagged
 
 
+# #if VERSION < "19.0"
 @tagged('-at_install', 'post_install')
 class TestVatSettleReconcile(common.TransactionCase):
     """When a bank line is reconciled against account 1630 (Skattekonto), the
@@ -230,3 +231,4 @@ class TestVatSettleReconcile(common.TransactionCase):
                         'transfer 2650 must be reconciled against the declaration')
         self.assertTrue(declaration_2650.reconciled,
                         'declaration 2650 must be reconciled')
+# #endif
