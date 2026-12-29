@@ -449,6 +449,46 @@ class EnableBanking(models.TransientModel):
             )
         )
 
+    def _enable_banking_currency(self, account):
+        """Return the res.currency for an Enable Banking account payload.
+
+        Revolut (and other banks with a shared IBAN) hands out the SAME iban for
+        every currency account and tells the accounts apart by currency: the
+        session response carries `currency` per account. The currency is
+        therefore part of the account identity, not a decoration — without it
+        three accounts collapse into one res.partner.bank and their
+        transactions land in the same journal.
+        """
+        self.ensure_one()
+        code = account.get("currency")
+        if not code:
+            return self.env["res.currency"]
+        return self.env["res.currency"].with_context(active_test=False).search(
+            [("name", "=", code)], limit=1
+        )
+
+    def _enable_banking_adoptable_bank(self, iban, currency):
+        """Return a currency-less bank account that may take this currency.
+
+        A row synced before currency became part of the account identity has
+        currency_id = False. It can only be adopted when the journal it already
+        sits in books the same currency (or it has no journal yet) — a journal
+        has one currency, and moving the row into another one would split the
+        books.
+        """
+        self.ensure_one()
+        Bank = self.env["res.partner.bank"]
+        Journal = self.env["account.journal"]
+        candidates = Bank.search([("acc_number", "=", iban), ("currency_id", "=", False)])
+        for candidate in candidates:
+            journal = Journal.search([("bank_account_id", "=", candidate.id)], limit=1)
+            if not journal:
+                return candidate
+            journal_currency = journal.currency_id or journal.company_id.currency_id
+            if journal_currency == currency:
+                return candidate
+        return Bank
+
     def _sync_bank_accounts(self, accounts):
         synced = self.env["res.partner.bank"]
         valid_bank_accounts = [
@@ -456,14 +496,26 @@ class EnableBanking(models.TransientModel):
         ]
         for account in valid_bank_accounts:
             iban = account["account_id"]["iban"]
-            partner_bank = self.env["res.partner.bank"].search(
-                [("acc_number", "=", iban)], limit=1
-            )
+            currency = self._enable_banking_currency(account)
+            # Search on iban + currency: several bank accounts can share one
+            # iban (Revolut gives the same iban to every currency account).
+            domain = [("acc_number", "=", iban), ("currency_id", "=", currency.id)]
+            partner_bank = self.env["res.partner.bank"].search(domain, limit=1)
+            if not partner_bank and currency:
+                # Rows synced before currency was part of the identity carry no
+                # currency at all. Adopt one of them instead of creating a
+                # second row for the same iban — but only when the journal it
+                # already has books the same currency. Otherwise the row would
+                # be moved into a journal of another currency, which is the
+                # very error this change removes.
+                partner_bank = self._enable_banking_adoptable_bank(iban, currency)
             values = {
                 "acc_number": iban,
                 "bank_id": self.bank_id.id,
                 "account_uuid": account.get("uid"),
             }
+            if currency:
+                values["currency_id"] = currency.id
             if partner_bank:
                 partner_bank.write(values)
             else:
@@ -478,17 +530,24 @@ class EnableBanking(models.TransientModel):
         """Give every synced account a bank journal, with unique codes."""
         codes = accounts._journal_code_for_batch(accounts)
         Journal = self.env["account.journal"]
+        company_currency = self.env.company.currency_id
         for account in accounts:
             if Journal.search_count([("bank_account_id", "=", account.id)]):
                 continue
+            currency = account.currency_id or company_currency
+            # Several accounts can share one iban (Revolut). The journal name
+            # has to tell them apart, so the currency is appended whenever it
+            # is not the company currency.
+            name = account.acc_number or codes[account.id]
+            if currency and currency != company_currency:
+                name = f"{name} ({currency.name})"
             Journal.create(
                 {
-                    "name": account.acc_number or codes[account.id],
+                    "name": name,
                     "code": codes[account.id],
                     "type": "bank",
                     "bank_account_id": account.id,
-                    "currency_id": account.currency_id.id
-                    or self.env.company.currency_id.id,
+                    "currency_id": currency.id,
                 }
             )
 
