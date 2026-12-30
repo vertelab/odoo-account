@@ -15,7 +15,7 @@
         <field name="model">account.fiscal.year</field>
         <field name="inherit_id" ref="account_fiscal_year_vrtl.view_account_fiscal_year_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group/group[1]" position="after">
+            <xpath expr="//sheet/group" position="after">
                 <group string="Chart of Accounts" name="chart">
                     <field name="chart_template_id" readonly="state != 'draft'"/>
                     <field name="chart_variant_id" readonly="state != 'draft'"/>
