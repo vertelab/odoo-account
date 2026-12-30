@@ -52,6 +52,10 @@ class AccountDeferred(models.Model):
     )
     journal_id = fields.Many2one(
         'account.journal', string='Journal',
+        # ondelete='cascade' so a chart-of-accounts reload can unlink the
+        # journal; default for a required Many2one is 'restrict', which raises
+        # ForeignKeyViolation on account_deferred_journal_id_fkey.
+        ondelete='cascade',
         check_company=True, required=True,
     )
 

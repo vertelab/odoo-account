@@ -45,6 +45,15 @@ class AccountDeferredProfile(models.Model):
     journal_id = fields.Many2one(
         'account.journal', string='Journal',
         domain="[('type', '=', 'general'), ('company_id', '=', company_id)]",
+        # ondelete='cascade': a required Many2one defaults to 'restrict', which
+        # makes the FK block Odoo's own chart-of-accounts reload. That path
+        # unlinks the company's journals (account.chart.template._load), and the
+        # leftover profile rows then raise ForeignKeyViolation:
+        #   update or delete on table "account_journal" violates foreign key
+        #   constraint "account_deferred_profile_journal_id_fkey"
+        # A profile without its journal is meaningless, so cascade is the right
+        # rule — the same one account.reconcile.model uses for journal_id.
+        ondelete='cascade',
         check_company=True, required=True,
     )
 
