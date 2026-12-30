@@ -60,7 +60,7 @@
     </record>
     <record id="product_gold_wire_24k" model="product.template">
         <field name="name">Guldtråd 24K 10g</field>
-        <field name="type">product</field>
+        <field name="type">consu</field>
         <field name="categ_id" ref="product.product_category_all"/>
         <field name="list_price" eval="7500.00"/>
         <field name="standard_price" eval="7200.00"/>
@@ -74,7 +74,7 @@
     </record>
     <record id="product_gold_plate_18k" model="product.template">
         <field name="name">Guldplåt 18K 5g</field>
-        <field name="type">product</field>
+        <field name="type">consu</field>
         <field name="categ_id" ref="product.product_category_all"/>
         <field name="list_price" eval="2850.00"/>
         <field name="standard_price" eval="2700.00"/>
@@ -88,7 +88,7 @@
     </record>
     <record id="product_silver_wire_999" model="product.template">
         <field name="name">Silvertråd 999 50g</field>
-        <field name="type">product</field>
+        <field name="type">consu</field>
         <field name="categ_id" ref="product.product_category_all"/>
         <field name="list_price" eval="850.00"/>
         <field name="standard_price" eval="800.00"/>
@@ -102,7 +102,7 @@
     </record>
     <record id="product_plating_chemical" model="product.template">
         <field name="name">Pläteringsvätska Guld 1L</field>
-        <field name="type">product</field>
+        <field name="type">consu</field>
         <field name="categ_id" ref="product.product_category_all"/>
         <field name="list_price" eval="1200.00"/>
         <field name="standard_price" eval="1100.00"/>
