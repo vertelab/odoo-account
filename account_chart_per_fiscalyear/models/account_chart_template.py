@@ -16,8 +16,12 @@ class AccountChartTemplate(models.AbstractModel):
     _description = "Account Chart Template"
     _order = "year desc, name"
 
-    # name/active are inherited from the core model; only the BAS-import
-    # extras belong here.
+    # account.chart.template is an AbstractModel and declares NO fields on
+    # 18.0 (its whole API is @api.model methods), so the fields the views
+    # reference have to be declared here. 'name' was assumed to be inherited
+    # from the core model; it is not, and the view failed with
+    #   Field "name" does not exist in model "account.chart.template"
+    name = fields.Char(string="Name")
     year = fields.Integer(string="Year", help="BAS version year (e.g. 2025)")
     description = fields.Text(string="Description")
     account_line_ids = fields.One2many(
