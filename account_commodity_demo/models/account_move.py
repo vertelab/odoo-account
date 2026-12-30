@@ -165,6 +165,18 @@ class AccountMove(models.Model):
         journal = self.env['account.journal'].search([
             ('type', '=', 'purchase'),
         ], limit=1)
+        if not journal:
+            # No purchase journal: the company has no chart of accounts loaded
+            # yet. account.move.journal_id is NOT NULL, so creating the bill
+            # anyway raises
+            #   NotNullViolation: null value in column "journal_id"
+            #   of relation "account_move" violates not-null constraint
+            # and takes the whole module install down. The demo bill is
+            # optional data -- skip it and say so.
+            _logger.warning(
+                'commodity_demo: no purchase journal for %s -- skipping bill %s '
+                '(load a chart of accounts first)', po.name, name)
+            return False
 
         bill = self.with_context(
             check_move_validity=False,
