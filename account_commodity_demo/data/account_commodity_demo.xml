@@ -112,7 +112,7 @@
     </record>
     <record id="po_001" model="purchase.order">
         <field name="name">PO-DEMO-001</field>
-        <field name="partner_id" ref="account_commodity_demo.partner_nordisk_komponent"/>
+        <field name="partner_id" ref="account_commodity_demo.partner_adelmetall"/>
         <field name="date_order">2026-03-10</field>
         <field name="date_planned">2026-03-18</field>
         <field name="state">draft</field>
@@ -136,7 +136,7 @@
     </record>
     <record id="po_003" model="purchase.order">
         <field name="name">PO-DEMO-003</field>
-        <field name="partner_id" ref="account_commodity_demo.partner_nordisk_komponent"/>
+        <field name="partner_id" ref="account_commodity_demo.partner_adelmetall"/>
         <field name="date_order">2026-02-20</field>
         <field name="date_planned">2026-02-28</field>
         <field name="state">draft</field>
